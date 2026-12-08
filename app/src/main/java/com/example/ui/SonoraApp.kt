@@ -1,6 +1,7 @@
 package com.example.ui
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -71,6 +72,7 @@ import com.example.ui.navigation.NowPlayingRoute
 import com.example.ui.navigation.PlaylistDetailRoute
 import com.example.ui.navigation.PlaylistsRoute
 import com.example.ui.screens.LibraryScreen
+import com.example.ui.screens.LockScreenPlayerActivity
 import com.example.ui.screens.NowPlayingScreen
 import com.example.ui.screens.PlaylistDetailScreen
 import com.example.ui.screens.PlaylistsScreen
@@ -89,6 +91,7 @@ fun SonoraApp(
     val playbackState by viewModel.playbackState.collectAsStateWithLifecycle()
     val isDarkTheme by viewModel.darkTheme.collectAsStateWithLifecycle()
     val hasAudioPermission by viewModel.hasAudioPermission.collectAsStateWithLifecycle()
+    val lockScreenModeEnabled by viewModel.lockScreenModeEnabled.collectAsStateWithLifecycle()
 
     var trackPendingPlaylist by remember { mutableStateOf<TrackEntity?>(null) }
     var showCreatePlaylistFromPicker by remember { mutableStateOf(false) }
@@ -454,6 +457,15 @@ fun SonoraApp(
                         composable<NowPlayingRoute> {
                             NowPlayingScreen(
                                 playbackState = playbackState,
+                                lockScreenModeEnabled = lockScreenModeEnabled,
+                                onToggleLockScreenMode = { viewModel.setLockScreenMode(it) },
+                                onOpenLockScreenPlayer = {
+                                    context.startActivity(
+                                        Intent(context, LockScreenPlayerActivity::class.java).apply {
+                                            addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                                        }
+                                    )
+                                },
                                 onCollapse = { navController.popBackStack() },
                                 onTogglePlayPause = {
                                     maybeRequestNotificationPermission()

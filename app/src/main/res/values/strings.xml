@@ -107,4 +107,11 @@
     <string name="action_allow_scan">Permitir y escanear</string>
     <string name="msg_scanned_count">Se encontraron %1$d canciones nuevas en tu celular</string>
     <string name="msg_scanned_none">No se encontraron canciones nuevas en el dispositivo</string>
+    <string name="action_lock_screen_mode">Modo bloqueo</string>
+    <string name="lock_mode_badge">VISTA DE BLOQUEO</string>
+    <string name="lock_mode_swipe_hint">Desliza a los lados para cambiar de canción</string>
+    <string name="lock_mode_exit">Salir de vista fijada</string>
+    <string name="lock_mode_auto_title">Fijar al bloquear pantalla</string>
+    <string name="lock_mode_auto_desc">Abre esta vista limpia automáticamente al bloquear mientras suena música</string>
+    <string name="lock_mode_open_now">Abrir vista fijada ahora</string>
 </resources>

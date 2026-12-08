@@ -5,12 +5,10 @@ import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.R
+import com.example.data.SonoraContainer
 import com.example.data.local.PlaylistEntity
 import com.example.data.local.PlaylistWithTracks
-import com.example.data.local.SonoraDatabase
 import com.example.data.local.TrackEntity
-import com.example.data.local.UserPreferencesRepository
-import com.example.data.repository.MusicRepository
 import com.example.player.PlaybackController
 import com.example.player.PlaybackUiState
 import com.example.player.RepeatModeOption
@@ -61,25 +59,12 @@ data class PlaylistsUiState(
 
 class MusicViewModel(application: Application) : AndroidViewModel(application) {
 
-    private val database = SonoraDatabase.getInstance(application)
-    private val repository = MusicRepository(application, database.musicDao())
-    private val prefsRepo = UserPreferencesRepository(application)
+    private val container = SonoraContainer.get(application)
+    private val repository = container.repository
+    private val prefsRepo = container.prefsRepo
 
-    private val _events = MutableSharedFlow<String>(extraBufferCapacity = 8)
-    val events: SharedFlow<String> = _events.asSharedFlow()
-
-    val playbackController = PlaybackController(
-        context = application,
-        onTrackStarted = { trackId ->
-            viewModelScope.launch { repository.recordPlay(trackId) }
-        },
-        onSleepTimerExpired = {
-            _events.tryEmit(application.getString(R.string.msg_sleep_timer_finished))
-        },
-        onPlaybackError = {
-            _events.tryEmit(application.getString(R.string.msg_playback_error))
-        }
-    )
+    val events: SharedFlow<String> = container.events
+    val playbackController: PlaybackController = container.playbackController
 
     val playbackState: StateFlow<PlaybackUiState> = playbackController.uiState
 
@@ -93,6 +78,10 @@ class MusicViewModel(application: Application) : AndroidViewModel(application) {
     val darkTheme: StateFlow<Boolean> = prefsRepo.preferences
         .map { it.darkTheme }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
+
+    val lockScreenModeEnabled: StateFlow<Boolean> = prefsRepo.preferences
+        .map { it.lockScreenModeEnabled }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
 
     val libraryUiState: StateFlow<LibraryUiState> = combine(
         repository.allTracks,
@@ -192,15 +181,14 @@ class MusicViewModel(application: Application) : AndroidViewModel(application) {
             isImporting.value = false
             val app = getApplication<Application>()
             if (found > 0) {
-                _events.tryEmit(app.getString(R.string.msg_scanned_count, found))
+                container.emitEvent(app.getString(R.string.msg_scanned_count, found))
             } else if (showEmptyToast) {
-                _events.tryEmit(app.getString(R.string.msg_scanned_none))
+                container.emitEvent(app.getString(R.string.msg_scanned_none))
             }
         }
     }
 
     override fun onCleared() {
-        playbackController.disconnect()
         super.onCleared()
     }
 
@@ -237,6 +225,12 @@ class MusicViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun setLockScreenMode(enabled: Boolean) {
+        viewModelScope.launch {
+            prefsRepo.setLockScreenMode(enabled)
+        }
+    }
+
     fun importAudioFiles(uris: List<Uri>) {
         if (uris.isEmpty()) return
         viewModelScope.launch {
@@ -245,9 +239,9 @@ class MusicViewModel(application: Application) : AndroidViewModel(application) {
             isImporting.value = false
             val app = getApplication<Application>()
             if (count > 0) {
-                _events.tryEmit(app.getString(R.string.msg_imported_count, count))
+                container.emitEvent(app.getString(R.string.msg_imported_count, count))
             } else {
-                _events.tryEmit(app.getString(R.string.msg_import_error))
+                container.emitEvent(app.getString(R.string.msg_import_error))
             }
         }
     }
@@ -267,12 +261,12 @@ class MusicViewModel(application: Application) : AndroidViewModel(application) {
 
     fun playNext(track: TrackEntity) {
         playbackController.playNext(track)
-        _events.tryEmit(getApplication<Application>().getString(R.string.msg_play_next))
+        container.emitEvent(getApplication<Application>().getString(R.string.msg_play_next))
     }
 
     fun addToQueue(track: TrackEntity) {
         playbackController.addToQueue(track)
-        _events.tryEmit(getApplication<Application>().getString(R.string.msg_added_to_queue))
+        container.emitEvent(getApplication<Application>().getString(R.string.msg_added_to_queue))
     }
 
     fun toggleFavorite(track: TrackEntity) {
@@ -337,7 +331,7 @@ class MusicViewModel(application: Application) : AndroidViewModel(application) {
     fun addTrackToPlaylist(playlistId: Long, playlistName: String, track: TrackEntity) {
         viewModelScope.launch {
             repository.addTrackToPlaylist(playlistId, track.id)
-            _events.tryEmit(getApplication<Application>().getString(R.string.msg_added_to_playlist, playlistName))
+            container.emitEvent(getApplication<Application>().getString(R.string.msg_added_to_playlist, playlistName))
         }
     }
 

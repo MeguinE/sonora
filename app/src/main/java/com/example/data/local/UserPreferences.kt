@@ -15,7 +15,8 @@ data class PlayerPreferences(
     val shuffleEnabled: Boolean = false,
     val repeatMode: Int = 0, // 0 = OFF, 1 = ALL, 2 = ONE
     val playbackSpeed: Float = 1.0f,
-    val darkTheme: Boolean = true
+    val darkTheme: Boolean = true,
+    val lockScreenModeEnabled: Boolean = false
 )
 
 class UserPreferencesRepository(private val context: Context) {
@@ -24,6 +25,7 @@ class UserPreferencesRepository(private val context: Context) {
         val REPEAT_MODE = intPreferencesKey("repeat_mode")
         val PLAYBACK_SPEED = floatPreferencesKey("playback_speed")
         val DARK_THEME = booleanPreferencesKey("dark_theme")
+        val LOCK_SCREEN_MODE = booleanPreferencesKey("lock_screen_mode")
     }
 
     val preferences: Flow<PlayerPreferences> = context.dataStore.data.map { prefs ->
@@ -31,7 +33,8 @@ class UserPreferencesRepository(private val context: Context) {
             shuffleEnabled = prefs[Keys.SHUFFLE] ?: false,
             repeatMode = prefs[Keys.REPEAT_MODE] ?: 0,
             playbackSpeed = prefs[Keys.PLAYBACK_SPEED] ?: 1.0f,
-            darkTheme = prefs[Keys.DARK_THEME] ?: true
+            darkTheme = prefs[Keys.DARK_THEME] ?: true,
+            lockScreenModeEnabled = prefs[Keys.LOCK_SCREEN_MODE] ?: false
         )
     }
 
@@ -49,5 +52,9 @@ class UserPreferencesRepository(private val context: Context) {
 
     suspend fun setDarkTheme(dark: Boolean) {
         context.dataStore.edit { it[Keys.DARK_THEME] = dark }
+    }
+
+    suspend fun setLockScreenMode(enabled: Boolean) {
+        context.dataStore.edit { it[Keys.LOCK_SCREEN_MODE] = enabled }
     }
 }

@@ -21,6 +21,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -32,6 +34,7 @@ import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Repeat
@@ -40,20 +43,26 @@ import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material.icons.rounded.Speed
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -77,10 +86,14 @@ import com.example.ui.components.SleepTimerDialog
 import com.example.ui.components.StudioWaveformVisualizer
 import com.example.ui.components.TrackArtwork
 import com.example.ui.components.formatDuration
+import kotlinx.coroutines.flow.distinctUntilChanged
 
 @Composable
 fun NowPlayingScreen(
     playbackState: PlaybackUiState,
+    lockScreenModeEnabled: Boolean,
+    onToggleLockScreenMode: (Boolean) -> Unit,
+    onOpenLockScreenPlayer: () -> Unit,
     onCollapse: () -> Unit,
     onTogglePlayPause: () -> Unit,
     onSkipNext: () -> Unit,
@@ -103,12 +116,7 @@ fun NowPlayingScreen(
     var showQueueSheet by remember { mutableStateOf(false) }
     var showSleepDialog by remember { mutableStateOf(false) }
     var showSpeedDialog by remember { mutableStateOf(false) }
-
-    val artworkScale by animateFloatAsState(
-        targetValue = if (playbackState.isPlaying) 1.0f else 0.92f,
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-        label = "artworkScale"
-    )
+    var showLockModeDialog by remember { mutableStateOf(false) }
 
     Box(
         modifier = modifier
@@ -174,16 +182,31 @@ fun NowPlayingScreen(
                     }
                 }
 
-                IconButton(
-                    onClick = { showQueueSheet = true },
-                    modifier = Modifier
-                        .minimumInteractiveComponentSize()
-                        .testTag("now_playing_queue_button")
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.QueueMusic,
-                        contentDescription = stringResource(R.string.action_queue)
-                    )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(
+                        onClick = { showLockModeDialog = true },
+                        modifier = Modifier
+                            .minimumInteractiveComponentSize()
+                            .testTag("now_playing_lock_mode_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Lock,
+                            contentDescription = stringResource(R.string.action_lock_screen_mode),
+                            tint = if (lockScreenModeEnabled) MaterialTheme.colorScheme.primary
+                            else MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                    IconButton(
+                        onClick = { showQueueSheet = true },
+                        modifier = Modifier
+                            .minimumInteractiveComponentSize()
+                            .testTag("now_playing_queue_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.QueueMusic,
+                            contentDescription = stringResource(R.string.action_queue)
+                        )
+                    }
                 }
             }
 
@@ -223,15 +246,12 @@ fun NowPlayingScreen(
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.Center
                             ) {
-                                TrackArtwork(
-                                    track = track,
-                                    shape = RoundedCornerShape(28.dp),
-                                    contentDescription = track.title,
+                                SwipeableArtworkPager(
+                                    playbackState = playbackState,
+                                    onJumpToQueueIndex = onJumpToQueueIndex,
                                     modifier = Modifier
                                         .widthIn(max = 320.dp)
                                         .aspectRatio(1f)
-                                        .scale(artworkScale)
-                                        .shadow(24.dp, RoundedCornerShape(28.dp))
                                 )
                             }
                             Column(
@@ -243,6 +263,7 @@ fun NowPlayingScreen(
                                 NowPlayingControlsColumn(
                                     track = track,
                                     playbackState = playbackState,
+                                    lockScreenModeEnabled = lockScreenModeEnabled,
                                     trackAccent = trackAccent,
                                     onToggleFavorite = { onToggleFavorite(track) },
                                     onAddToPlaylist = { onAddToPlaylist(track) },
@@ -254,7 +275,7 @@ fun NowPlayingScreen(
                                     onCycleRepeat = onCycleRepeat,
                                     onOpenSpeed = { showSpeedDialog = true },
                                     onOpenSleepTimer = { showSleepDialog = true },
-                                    onOpenQueue = { showQueueSheet = true }
+                                    onOpenLockMode = { showLockModeDialog = true }
                                 )
                             }
                         }
@@ -268,21 +289,19 @@ fun NowPlayingScreen(
                             verticalArrangement = Arrangement.SpaceBetween
                         ) {
                             Spacer(modifier = Modifier.height(6.dp))
-                            TrackArtwork(
-                                track = track,
-                                shape = RoundedCornerShape(28.dp),
-                                contentDescription = track.title,
+                            SwipeableArtworkPager(
+                                playbackState = playbackState,
+                                onJumpToQueueIndex = onJumpToQueueIndex,
                                 modifier = Modifier
-                                    .fillMaxWidth(0.84f)
+                                    .fillMaxWidth(0.86f)
                                     .widthIn(max = 340.dp)
                                     .aspectRatio(1f)
-                                    .scale(artworkScale)
-                                    .shadow(24.dp, RoundedCornerShape(28.dp))
                             )
-                            Spacer(modifier = Modifier.height(18.dp))
+                            Spacer(modifier = Modifier.height(14.dp))
                             NowPlayingControlsColumn(
                                 track = track,
                                 playbackState = playbackState,
+                                lockScreenModeEnabled = lockScreenModeEnabled,
                                 trackAccent = trackAccent,
                                 onToggleFavorite = { onToggleFavorite(track) },
                                 onAddToPlaylist = { onAddToPlaylist(track) },
@@ -294,7 +313,7 @@ fun NowPlayingScreen(
                                 onCycleRepeat = onCycleRepeat,
                                 onOpenSpeed = { showSpeedDialog = true },
                                 onOpenSleepTimer = { showSleepDialog = true },
-                                onOpenQueue = { showQueueSheet = true }
+                                onOpenLockMode = { showLockModeDialog = true }
                             )
                         }
                     }
@@ -328,12 +347,141 @@ fun NowPlayingScreen(
             onDismiss = { showSpeedDialog = false }
         )
     }
+
+    if (showLockModeDialog) {
+        AlertDialog(
+            onDismissRequest = { showLockModeDialog = false },
+            title = {
+                Text(
+                    text = stringResource(R.string.action_lock_screen_mode),
+                    style = MaterialTheme.typography.headlineSmall
+                )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable { onToggleLockScreenMode(!lockScreenModeEnabled) }
+                            .padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(3.dp)
+                        ) {
+                            Text(
+                                text = stringResource(R.string.lock_mode_auto_title),
+                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold)
+                            )
+                            Text(
+                                text = stringResource(R.string.lock_mode_auto_desc),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Switch(
+                            checked = lockScreenModeEnabled,
+                            onCheckedChange = onToggleLockScreenMode,
+                            modifier = Modifier.testTag("lock_mode_auto_switch")
+                        )
+                    }
+
+                    Button(
+                        onClick = {
+                            showLockModeDialog = false
+                            onOpenLockScreenPlayer()
+                        },
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("open_lock_screen_player_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Lock,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(stringResource(R.string.lock_mode_open_now))
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showLockModeDialog = false }) {
+                    Text(stringResource(R.string.action_close))
+                }
+            }
+        )
+    }
+}
+
+@Composable
+private fun SwipeableArtworkPager(
+    playbackState: PlaybackUiState,
+    onJumpToQueueIndex: (Int) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val queue = playbackState.queue
+    if (queue.isEmpty()) return
+    val safeIndex = playbackState.currentIndex.coerceIn(0, queue.lastIndex)
+    val pagerState = rememberPagerState(
+        initialPage = safeIndex,
+        pageCount = { queue.size }
+    )
+
+    LaunchedEffect(safeIndex, queue.size) {
+        if (pagerState.currentPage != safeIndex && !pagerState.isScrollInProgress) {
+            pagerState.animateScrollToPage(safeIndex)
+        }
+    }
+
+    LaunchedEffect(pagerState) {
+        snapshotFlow { pagerState.settledPage }
+            .distinctUntilChanged()
+            .collect { page ->
+                if (page in queue.indices && page != playbackState.currentIndex) {
+                    onJumpToQueueIndex(page)
+                }
+            }
+    }
+
+    HorizontalPager(
+        state = pagerState,
+        beyondViewportPageCount = 1,
+        modifier = modifier.testTag("now_playing_artwork_pager")
+    ) { page ->
+        val pageTrack = queue[page]
+        val isActivePage = page == playbackState.currentIndex
+        val artworkScale by animateFloatAsState(
+            targetValue = if (isActivePage && playbackState.isPlaying) 1.0f else 0.92f,
+            animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+            label = "artworkScale"
+        )
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center
+        ) {
+            TrackArtwork(
+                track = pageTrack,
+                shape = RoundedCornerShape(28.dp),
+                contentDescription = pageTrack.title,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .scale(artworkScale)
+                    .shadow(22.dp, RoundedCornerShape(28.dp))
+            )
+        }
+    }
 }
 
 @Composable
 private fun NowPlayingControlsColumn(
     track: TrackEntity,
     playbackState: PlaybackUiState,
+    lockScreenModeEnabled: Boolean,
     trackAccent: Color,
     onToggleFavorite: () -> Unit,
     onAddToPlaylist: () -> Unit,
@@ -345,7 +493,7 @@ private fun NowPlayingControlsColumn(
     onCycleRepeat: () -> Unit,
     onOpenSpeed: () -> Unit,
     onOpenSleepTimer: () -> Unit,
-    onOpenQueue: () -> Unit
+    onOpenLockMode: () -> Unit
 ) {
     val duration = playbackState.durationMs.coerceAtLeast(1L)
     var isDragging by remember { mutableStateOf(false) }
@@ -549,7 +697,7 @@ private fun NowPlayingControlsColumn(
             }
         }
 
-        // Studio Tools Row: Speed, Sleep Timer, Queue
+        // Studio Tools Row: Speed, Sleep Timer, Lock Screen View
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -575,13 +723,13 @@ private fun NowPlayingControlsColumn(
                     .testTag("now_playing_sleep_pill")
             )
             StudioToolPill(
-                icon = Icons.AutoMirrored.Rounded.QueueMusic,
-                label = stringResource(R.string.action_queue),
-                active = false,
-                onClick = onOpenQueue,
+                icon = Icons.Rounded.Lock,
+                label = stringResource(R.string.action_lock_screen_mode),
+                active = lockScreenModeEnabled,
+                onClick = onOpenLockMode,
                 modifier = Modifier
                     .weight(1f)
-                    .testTag("now_playing_queue_pill")
+                    .testTag("now_playing_lock_pill")
             )
         }
     }
