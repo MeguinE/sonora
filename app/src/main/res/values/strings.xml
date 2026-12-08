@@ -1,0 +1,103 @@
+<resources>
+    <string name="app_name">Sonora</string>
+    <string name="nav_library">Biblioteca</string>
+    <string name="nav_playlists">Listas</string>
+    <string name="nav_player">Reproductor</string>
+
+    <string name="library_subtitle">Tu estudio de sonido</string>
+    <string name="search_placeholder">Buscar canción, artista o álbum…</string>
+    <string name="action_search">Buscar</string>
+    <string name="action_clear_search">Limpiar búsqueda</string>
+    <string name="action_import_audio">Importar audio</string>
+    <string name="action_sort">Ordenar</string>
+    <string name="action_shuffle_all">Aleatorio</string>
+    <string name="action_play_all">Reproducir</string>
+
+    <string name="filter_all">Todas</string>
+    <string name="filter_favorites">Favoritas</string>
+    <string name="filter_imported">Importadas</string>
+
+    <string name="sort_recent">Recientes</string>
+    <string name="sort_title">Título (A-Z)</string>
+    <string name="sort_artist">Artista</string>
+    <string name="sort_most_played">Más escuchadas</string>
+
+    <string name="section_featured">Sesiones destacadas</string>
+    <string name="section_all_tracks">Canciones (%1$d)</string>
+
+    <string name="empty_library_title">Aún no hay canciones aquí</string>
+    <string name="empty_library_desc">Importa tus archivos MP3, FLAC, M4A o WAV desde tu dispositivo para escucharlos.</string>
+    <string name="empty_favorites_title">Sin favoritas todavía</string>
+    <string name="empty_favorites_desc">Toca el corazón en cualquier canción para guardarla en tu selección.</string>
+    <string name="empty_imported_title">Sin pistas importadas</string>
+    <string name="empty_imported_desc">Usa el botón Importar audio para añadir canciones desde tu almacenamiento local.</string>
+    <string name="empty_search_title">Sin coincidencias</string>
+    <string name="empty_search_desc">Prueba con otro título, artista o álbum.</string>
+
+    <string name="playlists_title">Listas de reproducción</string>
+    <string name="playlists_subtitle">Colecciones y estados de ánimo</string>
+    <string name="action_new_playlist">Nueva lista</string>
+    <string name="playlist_favorites_name">Favoritas</string>
+    <string name="playlist_favorites_desc">Tus canciones marcadas con me gusta</string>
+    <string name="playlist_most_played_name">Más escuchadas</string>
+    <string name="playlist_most_played_desc">Las pistas que más suenan en tu estudio</string>
+    <string name="playlist_track_count">%1$d canciones</string>
+    <string name="playlist_empty_title">Lista vacía</string>
+    <string name="playlist_empty_desc">Añade canciones desde la biblioteca o tocando el botón inferior.</string>
+    <string name="action_add_tracks">Añadir canciones</string>
+    <string name="action_delete_playlist">Eliminar lista</string>
+    <string name="action_rename_playlist">Renombrar lista</string>
+    <string name="dialog_new_playlist_title">Crear nueva lista</string>
+    <string name="dialog_playlist_name_label">Nombre de la lista</string>
+    <string name="dialog_playlist_desc_label">Descripción (opcional)</string>
+    <string name="action_create">Crear</string>
+    <string name="action_cancel">Cancelar</string>
+    <string name="action_save">Guardar</string>
+    <string name="action_delete">Eliminar</string>
+    <string name="action_close">Cerrar</string>
+
+    <string name="now_playing_label">REPRODUCIENDO AHORA</string>
+    <string name="action_play">Reproducir</string>
+    <string name="action_pause">Pausar</string>
+    <string name="action_next">Siguiente</string>
+    <string name="action_previous">Anterior</string>
+    <string name="action_shuffle">Modo aleatorio</string>
+    <string name="action_repeat">Modo repetición</string>
+    <string name="action_favorite">Me gusta</string>
+    <string name="action_queue">Cola</string>
+    <string name="action_sleep_timer">Temporizador</string>
+    <string name="action_playback_speed">Velocidad</string>
+    <string name="action_back">Volver</string>
+    <string name="action_more_options">Más opciones</string>
+
+    <string name="menu_play_next">Reproducir a continuación</string>
+    <string name="menu_add_to_queue">Añadir a la cola</string>
+    <string name="menu_add_to_playlist">Añadir a una lista</string>
+    <string name="menu_remove_from_playlist">Quitar de la lista</string>
+    <string name="menu_delete_track">Quitar de la biblioteca</string>
+
+    <string name="queue_title">Cola de reproducción</string>
+    <string name="queue_now_playing">Sonando ahora</string>
+    <string name="queue_up_next">A continuación (%1$d)</string>
+    <string name="queue_empty">No hay más canciones en espera</string>
+    <string name="action_clear_queue">Limpiar cola</string>
+
+    <string name="sleep_timer_title">Temporizador de sueño</string>
+    <string name="sleep_timer_off">Desactivado</string>
+    <string name="sleep_timer_5m">5 minutos</string>
+    <string name="sleep_timer_15m">15 minutos</string>
+    <string name="sleep_timer_30m">30 minutos</string>
+    <string name="sleep_timer_end_of_track">Al terminar la canción</string>
+    <string name="sleep_timer_active_badge">Apagado en %1$s</string>
+
+    <string name="speed_dialog_title">Velocidad de reproducción</string>
+    <string name="no_track_title">Elige una canción</string>
+    <string name="no_track_subtitle">Explora tu biblioteca para empezar</string>
+
+    <string name="msg_imported_count">%1$d pista(s) añadida(s) a la biblioteca</string>
+    <string name="msg_added_to_queue">Añadida a la cola</string>
+    <string name="msg_play_next">Sonará a continuación</string>
+    <string name="msg_added_to_playlist">Añadida a %1$s</string>
+    <string name="msg_sleep_timer_finished">Temporizador finalizado: reproducción pausada</string>
+    <string name="msg_import_error">No se pudo leer el archivo de audio seleccionado</string>
+</resources>
