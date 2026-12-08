@@ -100,4 +100,11 @@
     <string name="msg_added_to_playlist">Añadida a %1$s</string>
     <string name="msg_sleep_timer_finished">Temporizador finalizado: reproducción pausada</string>
     <string name="msg_import_error">No se pudo leer el archivo de audio seleccionado</string>
+    <string name="msg_playback_error">No se pudo reproducir esta pista</string>
+    <string name="action_scan_device_music">Escanear música</string>
+    <string name="device_music_banner_title">Escucha la música de tu celular</string>
+    <string name="device_music_banner_desc">Permite el acceso al audio para cargar automáticamente tus archivos MP3, FLAC, M4A y WAV.</string>
+    <string name="action_allow_scan">Permitir y escanear</string>
+    <string name="msg_scanned_count">Se encontraron %1$d canciones nuevas en tu celular</string>
+    <string name="msg_scanned_none">No se encontraron canciones nuevas en el dispositivo</string>
 </resources>

@@ -29,6 +29,7 @@ import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material3.Button
@@ -75,11 +76,13 @@ import com.example.ui.components.TrackRow
 fun LibraryScreen(
     uiState: LibraryUiState,
     playbackState: PlaybackUiState,
+    hasAudioPermission: Boolean,
     isDarkTheme: Boolean,
     onToggleTheme: () -> Unit,
     onSearchQueryChange: (String) -> Unit,
     onSelectFilter: (LibraryFilter) -> Unit,
     onSelectSort: (LibrarySort) -> Unit,
+    onRequestScanDeviceMusic: () -> Unit,
     onImportAudioClick: () -> Unit,
     onPlayTrack: (List<TrackEntity>, Int) -> Unit,
     onShufflePlay: (List<TrackEntity>) -> Unit,
@@ -133,6 +136,21 @@ fun LibraryScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
+                        if (hasAudioPermission) {
+                            IconButton(
+                                onClick = onRequestScanDeviceMusic,
+                                modifier = Modifier
+                                    .minimumInteractiveComponentSize()
+                                    .testTag("scan_music_button")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Refresh,
+                                    contentDescription = stringResource(R.string.action_scan_device_music),
+                                    tint = MaterialTheme.colorScheme.onBackground
+                                )
+                            }
+                        }
+
                         IconButton(
                             onClick = {
                                 searchVisible = !searchVisible
@@ -160,6 +178,52 @@ fun LibraryScreen(
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onBackground
                             )
+                        }
+                    }
+                }
+
+                if (!hasAudioPermission) {
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Surface(
+                        shape = RoundedCornerShape(18.dp),
+                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("device_music_permission_banner")
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(3.dp)
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.device_music_banner_title),
+                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                                )
+                                Text(
+                                    text = stringResource(R.string.device_music_banner_desc),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
+                                )
+                            }
+                            Button(
+                                onClick = onRequestScanDeviceMusic,
+                                shape = RoundedCornerShape(12.dp),
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                                modifier = Modifier.testTag("allow_scan_button")
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.action_allow_scan),
+                                    style = MaterialTheme.typography.labelLarge
+                                )
+                            }
                         }
                     }
                 }

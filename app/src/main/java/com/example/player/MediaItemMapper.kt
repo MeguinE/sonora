@@ -31,12 +31,17 @@ object MediaItemMapper {
             .setArtist(track.artist)
             .setAlbumTitle(track.album)
 
-        // Attach artwork bytes or URI so system media notification displays cover art cleanly
         val artworkPath = track.artworkPath
         if (!artworkPath.isNullOrBlank()) {
-            val file = File(artworkPath)
-            if (file.exists()) {
-                metadataBuilder.setArtworkUri(Uri.fromFile(file))
+            if (artworkPath.startsWith("content://")) {
+                metadataBuilder.setArtworkUri(Uri.parse(artworkPath))
+            } else {
+                val file = File(artworkPath)
+                if (file.exists()) {
+                    loadFileThumbnailBytes(file)?.let { bytes ->
+                        metadataBuilder.setArtworkData(bytes, MediaMetadata.PICTURE_TYPE_FRONT_COVER)
+                    }
+                }
             }
         } else {
             val resId = resolveArtworkDrawableRes(track.artworkResName)
@@ -58,6 +63,19 @@ object MediaItemMapper {
         return try {
             val options = BitmapFactory.Options().apply { inSampleSize = 4 }
             val bitmap = BitmapFactory.decodeResource(context.resources, resId, options) ?: return null
+            val stream = ByteArrayOutputStream()
+            bitmap.compress(Bitmap.CompressFormat.JPEG, 82, stream)
+            bitmap.recycle()
+            stream.toByteArray()
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun loadFileThumbnailBytes(file: File): ByteArray? {
+        return try {
+            val options = BitmapFactory.Options().apply { inSampleSize = 2 }
+            val bitmap = BitmapFactory.decodeFile(file.absolutePath, options) ?: return null
             val stream = ByteArrayOutputStream()
             bitmap.compress(Bitmap.CompressFormat.JPEG, 82, stream)
             bitmap.recycle()

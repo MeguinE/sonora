@@ -51,7 +51,13 @@ fun TrackArtwork(
     contentDescription: String? = null
 ) {
     val resId = MediaItemMapper.resolveArtworkDrawableRes(track?.artworkResName)
-    val artworkFile = track?.artworkPath?.let { File(it) }?.takeIf { it.exists() }
+    val artworkModel: Any? = track?.artworkPath?.takeIf { it.isNotBlank() }?.let { path ->
+        if (path.startsWith("content://") || path.startsWith("file://")) {
+            android.net.Uri.parse(path)
+        } else {
+            File(path).takeIf { it.exists() }
+        }
+    }
     val accent = Color(track?.accentHex ?: 0xFFFF6B4AL)
 
     Box(
@@ -76,9 +82,9 @@ fun TrackArtwork(
                     modifier = Modifier.fillMaxSize()
                 )
             }
-            artworkFile != null -> {
+            artworkModel != null -> {
                 AsyncImage(
-                    model = artworkFile,
+                    model = artworkModel,
                     contentDescription = contentDescription,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize()

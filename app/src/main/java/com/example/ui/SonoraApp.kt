@@ -88,10 +88,28 @@ fun SonoraApp(
     val playlistsState by viewModel.playlistsUiState.collectAsStateWithLifecycle()
     val playbackState by viewModel.playbackState.collectAsStateWithLifecycle()
     val isDarkTheme by viewModel.darkTheme.collectAsStateWithLifecycle()
+    val hasAudioPermission by viewModel.hasAudioPermission.collectAsStateWithLifecycle()
 
     var trackPendingPlaylist by remember { mutableStateOf<TrackEntity?>(null) }
     var showCreatePlaylistFromPicker by remember { mutableStateOf(false) }
     var notificationPrompted by remember { mutableStateOf(false) }
+
+    val audioMimeTypes = remember {
+        arrayOf("audio/*", "application/ogg", "application/x-flac")
+    }
+
+    val audioPermissionName = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        Manifest.permission.READ_MEDIA_AUDIO
+    } else {
+        Manifest.permission.READ_EXTERNAL_STORAGE
+    }
+
+    val audioPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+        onResult = { granted ->
+            viewModel.onAudioPermissionResult(granted)
+        }
+    )
 
     val audioPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenMultipleDocuments(),
@@ -101,6 +119,12 @@ fun SonoraApp(
             }
         }
     )
+
+    LaunchedEffect(Unit) {
+        if (!hasAudioPermission) {
+            audioPermissionLauncher.launch(audioPermissionName)
+        }
+    }
 
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission(),
@@ -290,12 +314,20 @@ fun SonoraApp(
                             LibraryScreen(
                                 uiState = libraryState,
                                 playbackState = playbackState,
+                                hasAudioPermission = hasAudioPermission,
                                 isDarkTheme = isDarkTheme,
                                 onToggleTheme = { viewModel.toggleTheme() },
                                 onSearchQueryChange = { viewModel.setSearchQuery(it) },
                                 onSelectFilter = { viewModel.setFilter(it) },
                                 onSelectSort = { viewModel.setSort(it) },
-                                onImportAudioClick = { audioPickerLauncher.launch(arrayOf("audio/*")) },
+                                onRequestScanDeviceMusic = {
+                                    if (hasAudioPermission) {
+                                        viewModel.scanDeviceMusic(showEmptyToast = true)
+                                    } else {
+                                        audioPermissionLauncher.launch(audioPermissionName)
+                                    }
+                                },
+                                onImportAudioClick = { audioPickerLauncher.launch(audioMimeTypes) },
                                 onPlayTrack = { tracks, index ->
                                     maybeRequestNotificationPermission()
                                     viewModel.playTracks(tracks, index)

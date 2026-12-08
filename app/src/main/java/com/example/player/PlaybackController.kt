@@ -3,6 +3,7 @@ package com.example.player
 import android.content.ComponentName
 import android.content.Context
 import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
@@ -54,7 +55,8 @@ data class PlaybackUiState(
 class PlaybackController(
     private val context: Context,
     private val onTrackStarted: (Long) -> Unit = {},
-    private val onSleepTimerExpired: () -> Unit = {}
+    private val onSleepTimerExpired: () -> Unit = {},
+    private val onPlaybackError: () -> Unit = {}
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
@@ -102,6 +104,12 @@ class PlaybackController(
             val mapped = RepeatModeOption.entries.firstOrNull { it.playerMode == repeatMode }
                 ?: RepeatModeOption.OFF
             _uiState.update { it.copy(repeatMode = mapped) }
+        }
+
+        override fun onPlayerError(error: PlaybackException) {
+            _uiState.update { it.copy(isPlaying = false) }
+            stopPositionPolling()
+            onPlaybackError()
         }
     }
 

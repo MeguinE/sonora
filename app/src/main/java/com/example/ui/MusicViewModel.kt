@@ -75,6 +75,9 @@ class MusicViewModel(application: Application) : AndroidViewModel(application) {
         },
         onSleepTimerExpired = {
             _events.tryEmit(application.getString(R.string.msg_sleep_timer_finished))
+        },
+        onPlaybackError = {
+            _events.tryEmit(application.getString(R.string.msg_playback_error))
         }
     )
 
@@ -84,6 +87,8 @@ class MusicViewModel(application: Application) : AndroidViewModel(application) {
     private val filterType = MutableStateFlow(LibraryFilter.ALL)
     private val sortType = MutableStateFlow(LibrarySort.RECENT)
     private val isImporting = MutableStateFlow(false)
+    private val _hasAudioPermission = MutableStateFlow(checkAudioPermission(application))
+    val hasAudioPermission: StateFlow<Boolean> = _hasAudioPermission
 
     val darkTheme: StateFlow<Boolean> = prefsRepo.preferences
         .map { it.darkTheme }
@@ -148,12 +153,49 @@ class MusicViewModel(application: Application) : AndroidViewModel(application) {
         playbackController.connect()
         viewModelScope.launch {
             repository.seedDefaultLibraryIfNeeded()
+            if (_hasAudioPermission.value) {
+                repository.scanDeviceAudioLibrary()
+            }
             val prefs = prefsRepo.preferences.first()
             playbackController.applyInitialPreferences(
                 shuffle = prefs.shuffleEnabled,
                 repeatModeInt = prefs.repeatMode,
                 speed = prefs.playbackSpeed
             )
+        }
+    }
+
+    private fun checkAudioPermission(app: Application): Boolean {
+        val perm = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+            android.Manifest.permission.READ_MEDIA_AUDIO
+        } else {
+            android.Manifest.permission.READ_EXTERNAL_STORAGE
+        }
+        return androidx.core.content.ContextCompat.checkSelfPermission(
+            app,
+            perm
+        ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+    }
+
+    fun onAudioPermissionResult(granted: Boolean) {
+        _hasAudioPermission.value = granted
+        if (granted) {
+            scanDeviceMusic(showEmptyToast = false)
+        }
+    }
+
+    fun scanDeviceMusic(showEmptyToast: Boolean = true) {
+        if (!_hasAudioPermission.value) return
+        viewModelScope.launch {
+            isImporting.value = true
+            val found = repository.scanDeviceAudioLibrary()
+            isImporting.value = false
+            val app = getApplication<Application>()
+            if (found > 0) {
+                _events.tryEmit(app.getString(R.string.msg_scanned_count, found))
+            } else if (showEmptyToast) {
+                _events.tryEmit(app.getString(R.string.msg_scanned_none))
+            }
         }
     }
 
