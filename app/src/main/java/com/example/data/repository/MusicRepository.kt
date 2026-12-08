@@ -109,13 +109,24 @@ class MusicRepository(
     }
 
     suspend fun scanDeviceAudioLibrary(): Int = withContext(Dispatchers.IO) {
+        // Fix any previously scanned tracks that used the shared MediaStore albumart URI
+        try {
+            val existingDeviceTracks = musicDao.getDeviceTracks()
+            for (existing in existingDeviceTracks) {
+                if (existing.artworkPath?.startsWith("content://media/external/audio/albumart") == true) {
+                    val fixedArt = extractEmbeddedArtworkForUri(Uri.parse(existing.uriString), existing.uriString)
+                    musicDao.updateArtworkPath(existing.id, fixedArt)
+                }
+            }
+        } catch (_: Exception) {
+        }
+
         val projection = arrayOf(
             MediaStore.Audio.Media._ID,
             MediaStore.Audio.Media.TITLE,
             MediaStore.Audio.Media.ARTIST,
             MediaStore.Audio.Media.ALBUM,
             MediaStore.Audio.Media.DURATION,
-            MediaStore.Audio.Media.ALBUM_ID,
             MediaStore.Audio.Media.DATE_ADDED
         )
         val selection =
@@ -127,7 +138,6 @@ class MusicRepository(
         val sortOrder = "${MediaStore.Audio.Media.DATE_ADDED} DESC"
 
         val newTracks = mutableListOf<TrackEntity>()
-        val albumArtBaseUri = Uri.parse("content://media/external/audio/albumart")
         val accentPalette = listOf(0xFFFF6B4AL, 0xFFF4B860L, 0xFF5CE1E6L, 0xFFD98245L)
 
         try {
@@ -143,7 +153,6 @@ class MusicRepository(
                 val artistCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ARTIST)
                 val albumCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM)
                 val durationCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DURATION)
-                val albumIdCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM_ID)
                 val dateAddedCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DATE_ADDED)
 
                 while (cursor.moveToNext()) {
@@ -166,10 +175,7 @@ class MusicRepository(
                         "Música del dispositivo"
                     } else rawAlbum
                     val durationMs = cursor.getLong(durationCol).coerceAtLeast(0L)
-                    val albumId = cursor.getLong(albumIdCol)
-                    val albumArtUri = if (albumId > 0L) {
-                        ContentUris.withAppendedId(albumArtBaseUri, albumId).toString()
-                    } else null
+                    val embeddedArtPath = extractEmbeddedArtworkForUri(contentUri, uriString)
                     val dateAddedSec = cursor.getLong(dateAddedCol)
                     val dateAddedMs = if (dateAddedSec > 0L) dateAddedSec * 1000L else System.currentTimeMillis()
 
@@ -180,7 +186,7 @@ class MusicRepository(
                             artist = artist,
                             album = album,
                             durationMs = durationMs,
-                            artworkPath = albumArtUri,
+                            artworkPath = embeddedArtPath,
                             accentHex = accentPalette[(id % accentPalette.size).toInt().coerceAtLeast(0)],
                             isFavorite = false,
                             isBundled = false,
@@ -198,6 +204,22 @@ class MusicRepository(
         if (newTracks.isEmpty()) return@withContext 0
         val inserted = musicDao.insertTracks(newTracks)
         inserted.count { it > 0L }
+    }
+
+    private fun extractEmbeddedArtworkForUri(uri: Uri, uriString: String): String? {
+        val retriever = MediaMetadataRetriever()
+        return try {
+            retriever.setDataSource(context, uri)
+            val bytes = retriever.embeddedPicture ?: return null
+            saveEmbeddedArtwork(uriString, bytes)
+        } catch (_: Exception) {
+            null
+        } finally {
+            try {
+                retriever.release()
+            } catch (_: Exception) {
+            }
+        }
     }
 
     suspend fun importAudioUris(uris: List<Uri>): Int = withContext(Dispatchers.IO) {

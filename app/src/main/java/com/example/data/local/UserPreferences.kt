@@ -16,7 +16,7 @@ data class PlayerPreferences(
     val repeatMode: Int = 0, // 0 = OFF, 1 = ALL, 2 = ONE
     val playbackSpeed: Float = 1.0f,
     val darkTheme: Boolean = true,
-    val lockScreenModeEnabled: Boolean = false
+    val lockScreenModeEnabled: Boolean = true
 )
 
 class UserPreferencesRepository(private val context: Context) {
@@ -34,7 +34,7 @@ class UserPreferencesRepository(private val context: Context) {
             repeatMode = prefs[Keys.REPEAT_MODE] ?: 0,
             playbackSpeed = prefs[Keys.PLAYBACK_SPEED] ?: 1.0f,
             darkTheme = prefs[Keys.DARK_THEME] ?: true,
-            lockScreenModeEnabled = prefs[Keys.LOCK_SCREEN_MODE] ?: false
+            lockScreenModeEnabled = prefs[Keys.LOCK_SCREEN_MODE] ?: true
         )
     }
 

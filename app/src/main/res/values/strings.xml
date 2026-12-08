@@ -114,4 +114,7 @@
     <string name="lock_mode_auto_title">Fijar al bloquear pantalla</string>
     <string name="lock_mode_auto_desc">Abre esta vista limpia automáticamente al bloquear mientras suena música</string>
     <string name="lock_mode_open_now">Abrir vista fijada ahora</string>
+    <string name="lock_mode_overlay_title">Permitir incluso al salir de la app</string>
+    <string name="lock_mode_overlay_desc">Activa "Mostrar sobre otras apps" para que aparezca al bloquear aunque estés en otra pantalla.</string>
+    <string name="lock_mode_overlay_granted">Permiso en segundo plano activo</string>
 </resources>

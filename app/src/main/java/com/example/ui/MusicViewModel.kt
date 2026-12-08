@@ -81,7 +81,7 @@ class MusicViewModel(application: Application) : AndroidViewModel(application) {
 
     val lockScreenModeEnabled: StateFlow<Boolean> = prefsRepo.preferences
         .map { it.lockScreenModeEnabled }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
 
     val libraryUiState: StateFlow<LibraryUiState> = combine(
         repository.allTracks,

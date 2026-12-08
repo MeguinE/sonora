@@ -139,7 +139,7 @@ class LockScreenPlayerActivity : ComponentActivity() {
                         container.playbackController.setRepeatMode(next)
                         scope.launch { container.prefsRepo.setRepeatMode(next.playerMode) }
                     },
-                    onExitLockView = { finish() }
+                    onExitLockView = { finishAndRemoveTask() }
                 )
             }
         }
@@ -351,16 +351,6 @@ private fun LockScreenPlayerView(
                             }
                         }
                     }
-
-                    Text(
-                        text = if (queue.size > 1) {
-                            "${stringResource(R.string.lock_mode_swipe_hint)}  •  ${safeIndex + 1}/${queue.size}"
-                        } else {
-                            "1 / 1"
-                        },
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f)
-                    )
                 }
             } else {
                 Text(

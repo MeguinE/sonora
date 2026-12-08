@@ -70,11 +70,16 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
 import com.example.R
 import com.example.data.local.TrackEntity
 import com.example.player.PlaybackUiState
@@ -83,7 +88,6 @@ import com.example.player.SleepTimerOption
 import com.example.ui.components.PlaybackSpeedDialog
 import com.example.ui.components.QueueBottomSheet
 import com.example.ui.components.SleepTimerDialog
-import com.example.ui.components.StudioWaveformVisualizer
 import com.example.ui.components.TrackArtwork
 import com.example.ui.components.formatDuration
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -349,6 +353,10 @@ fun NowPlayingScreen(
     }
 
     if (showLockModeDialog) {
+        val context = LocalContext.current
+        val needsOverlayGrant = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
+            !Settings.canDrawOverlays(context)
+
         AlertDialog(
             onDismissRequest = { showLockModeDialog = false },
             title = {
@@ -387,6 +395,39 @@ fun NowPlayingScreen(
                             onCheckedChange = onToggleLockScreenMode,
                             modifier = Modifier.testTag("lock_mode_auto_switch")
                         )
+                    }
+
+                    if (lockScreenModeEnabled && needsOverlayGrant) {
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(14.dp))
+                                .clickable {
+                                    val intent = Intent(
+                                        Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                        Uri.parse("package:${context.packageName}")
+                                    )
+                                    context.startActivity(intent)
+                                }
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.lock_mode_overlay_title),
+                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                                Text(
+                                    text = stringResource(R.string.lock_mode_overlay_desc),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
                     }
 
                     Button(
@@ -560,14 +601,6 @@ private fun NowPlayingControlsColumn(
                 )
             }
         }
-
-        // Reactive Waveform Visualizer
-        StudioWaveformVisualizer(
-            isPlaying = playbackState.isPlaying,
-            progressFraction = progressFraction,
-            accentColor = trackAccent,
-            secondaryColor = MaterialTheme.colorScheme.secondary
-        )
 
         // Seek Slider + Timestamps
         Column(modifier = Modifier.fillMaxWidth()) {

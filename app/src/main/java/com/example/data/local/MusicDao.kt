@@ -30,6 +30,12 @@ interface MusicDao {
     @Query("UPDATE tracks SET playCount = playCount + 1, lastPlayedAt = :timestamp WHERE id = :trackId")
     suspend fun recordPlay(trackId: Long, timestamp: Long = System.currentTimeMillis())
 
+    @Query("SELECT * FROM tracks WHERE isBundled = 0")
+    suspend fun getDeviceTracks(): List<TrackEntity>
+
+    @Query("UPDATE tracks SET artworkPath = :artworkPath WHERE id = :trackId")
+    suspend fun updateArtworkPath(trackId: Long, artworkPath: String?)
+
     @Query("DELETE FROM tracks WHERE id = :trackId")
     suspend fun deleteTrackById(trackId: Long)
 
