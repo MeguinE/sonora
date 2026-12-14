@@ -10,6 +10,7 @@ import com.example.data.local.PlaylistEntity
 import com.example.data.local.PlaylistWithTracks
 import com.example.data.local.TrackEntity
 import com.example.player.PlaybackController
+import com.example.player.PlaybackProgress
 import com.example.player.PlaybackUiState
 import com.example.player.RepeatModeOption
 import com.example.player.SleepTimerOption
@@ -67,6 +68,7 @@ class MusicViewModel(application: Application) : AndroidViewModel(application) {
     val playbackController: PlaybackController = container.playbackController
 
     val playbackState: StateFlow<PlaybackUiState> = playbackController.uiState
+    val progressState: StateFlow<PlaybackProgress> = playbackController.progressState
 
     private val searchQuery = MutableStateFlow("")
     private val filterType = MutableStateFlow(LibraryFilter.ALL)

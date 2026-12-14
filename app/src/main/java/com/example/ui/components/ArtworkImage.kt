@@ -24,6 +24,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -34,9 +35,11 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import coil.request.ImageRequest
 import com.example.data.local.TrackEntity
 import com.example.player.MediaItemMapper
 import java.io.File
@@ -83,8 +86,16 @@ fun TrackArtwork(
                 )
             }
             artworkModel != null -> {
+                val context = LocalContext.current
+                val request = remember(artworkModel) {
+                    ImageRequest.Builder(context)
+                        .data(artworkModel)
+                        .size(512)
+                        .crossfade(false)
+                        .build()
+                }
                 AsyncImage(
-                    model = artworkModel,
+                    model = request,
                     contentDescription = contentDescription,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize()
@@ -108,36 +119,39 @@ fun PlayingEqualizerBars(
     color: Color = MaterialTheme.colorScheme.primary,
     modifier: Modifier = Modifier
 ) {
-    val transition = rememberInfiniteTransition(label = "eq")
-    val bar1 by transition.animateFloat(
-        initialValue = 0.25f,
-        targetValue = 1.0f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(360, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "bar1"
-    )
-    val bar2 by transition.animateFloat(
-        initialValue = 0.9f,
-        targetValue = 0.2f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(480, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "bar2"
-    )
-    val bar3 by transition.animateFloat(
-        initialValue = 0.35f,
-        targetValue = 0.85f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(410, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "bar3"
-    )
-
-    val heights = if (isPlaying) listOf(bar1, bar2, bar3) else listOf(0.4f, 0.7f, 0.35f)
+    val heights: List<Float> = if (isPlaying) {
+        val transition = rememberInfiniteTransition(label = "eq")
+        val bar1 by transition.animateFloat(
+            initialValue = 0.25f,
+            targetValue = 1.0f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(360, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "bar1"
+        )
+        val bar2 by transition.animateFloat(
+            initialValue = 0.9f,
+            targetValue = 0.2f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(480, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "bar2"
+        )
+        val bar3 by transition.animateFloat(
+            initialValue = 0.35f,
+            targetValue = 0.85f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(410, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "bar3"
+        )
+        listOf(bar1, bar2, bar3)
+    } else {
+        listOf(0.4f, 0.7f, 0.35f)
+    }
 
     Row(
         modifier = modifier.height(16.dp),

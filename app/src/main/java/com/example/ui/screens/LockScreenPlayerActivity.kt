@@ -11,6 +11,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,7 +20,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -58,6 +58,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -78,12 +79,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
 import com.example.data.SonoraContainer
 import com.example.data.local.TrackEntity
+import com.example.player.PlaybackProgress
 import com.example.player.PlaybackUiState
 import com.example.player.RepeatModeOption
 import com.example.ui.components.TrackArtwork
 import com.example.ui.components.formatDuration
 import com.example.ui.theme.SonoraTheme
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
@@ -91,6 +94,8 @@ import java.util.Date
 import java.util.Locale
 
 class LockScreenPlayerActivity : ComponentActivity() {
+
+    private lateinit var container: SonoraContainer
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -103,7 +108,7 @@ class LockScreenPlayerActivity : ComponentActivity() {
             window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED)
         }
 
-        val container = SonoraContainer.get(applicationContext)
+        container = SonoraContainer.get(applicationContext)
 
         setContent {
             val playbackState by container.playbackController.uiState.collectAsStateWithLifecycle()
@@ -112,6 +117,7 @@ class LockScreenPlayerActivity : ComponentActivity() {
             SonoraTheme(darkTheme = true) {
                 LockScreenPlayerView(
                     playbackState = playbackState,
+                    progressStateFlow = container.playbackController.progressState,
                     onJumpToIndex = { index -> container.playbackController.jumpToQueueIndex(index) },
                     onTogglePlayPause = { container.playbackController.togglePlayPause() },
                     onSkipNext = { container.playbackController.skipNext() },
@@ -144,11 +150,22 @@ class LockScreenPlayerActivity : ComponentActivity() {
             }
         }
     }
+
+    override fun onStart() {
+        super.onStart()
+        container.playbackController.onUiStarted()
+    }
+
+    override fun onStop() {
+        container.playbackController.onUiStopped()
+        super.onStop()
+    }
 }
 
 @Composable
 private fun LockScreenPlayerView(
     playbackState: PlaybackUiState,
+    progressStateFlow: StateFlow<PlaybackProgress>,
     onJumpToIndex: (Int) -> Unit,
     onTogglePlayPause: () -> Unit,
     onSkipNext: () -> Unit,
@@ -170,10 +187,12 @@ private fun LockScreenPlayerView(
         val timeFmt = SimpleDateFormat("HH:mm", Locale.getDefault())
         val dateFmt = SimpleDateFormat("EEEE, d MMM", Locale("es", "ES"))
         while (true) {
-            val now = Date()
+            val nowMs = System.currentTimeMillis()
+            val now = Date(nowMs)
             clockText = timeFmt.format(now)
             dateText = dateFmt.format(now).replaceFirstChar { it.uppercase() }
-            delay(10_000L)
+            val msUntilNextMinute = (60_000L - (nowMs % 60_000L)).coerceAtLeast(1000L)
+            delay(msUntilNextMinute)
         }
     }
 
@@ -199,7 +218,6 @@ private fun LockScreenPlayerView(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceBetween
         ) {
-            // Top minimal header: Lock badge + Exit button
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -242,7 +260,6 @@ private fun LockScreenPlayerView(
                 }
             }
 
-            // Lock Screen Clock
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(2.dp)
@@ -263,92 +280,98 @@ private fun LockScreenPlayerView(
                 )
             }
 
-            // Horizontal Swipeable Song Pager
             if (queue.isNotEmpty() && currentTrack != null) {
                 val safeIndex = playbackState.currentIndex.coerceIn(0, queue.lastIndex)
+                val latestIndex by rememberUpdatedState(playbackState.currentIndex)
                 val pagerState = rememberPagerState(
                     initialPage = safeIndex,
                     pageCount = { queue.size }
                 )
 
-                // Sync pager when playback advances automatically or via Next/Prev buttons
+                var userInitiatedDrag by remember { mutableStateOf(false) }
+
+                LaunchedEffect(pagerState) {
+                    pagerState.interactionSource.interactions.collect { interaction ->
+                        if (interaction is DragInteraction.Start) {
+                            userInitiatedDrag = true
+                        }
+                    }
+                }
+
                 LaunchedEffect(safeIndex, queue.size) {
                     if (pagerState.currentPage != safeIndex && !pagerState.isScrollInProgress) {
+                        userInitiatedDrag = false
                         pagerState.animateScrollToPage(safeIndex)
                     }
                 }
 
-                // Sync player when user swipes horizontally between songs
                 LaunchedEffect(pagerState) {
                     snapshotFlow { pagerState.settledPage }
                         .distinctUntilChanged()
                         .collect { page ->
-                            if (page in queue.indices && page != playbackState.currentIndex) {
+                            if (userInitiatedDrag && page in queue.indices && page != latestIndex) {
+                                userInitiatedDrag = false
                                 onJumpToIndex(page)
+                            } else {
+                                userInitiatedDrag = false
                             }
                         }
                 }
 
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    HorizontalPager(
-                        state = pagerState,
-                        beyondViewportPageCount = 1,
+                HorizontalPager(
+                    state = pagerState,
+                    beyondViewportPageCount = 1,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("lock_mode_song_pager")
+                ) { page ->
+                    val pageTrack = queue[page]
+                    val isActivePage = page == playbackState.currentIndex
+                    val artworkScale by animateFloatAsState(
+                        targetValue = if (isActivePage && playbackState.isPlaying) 1.0f else 0.92f,
+                        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                        label = "lockArtworkScale"
+                    )
+
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .testTag("lock_mode_song_pager")
-                    ) { page ->
-                        val pageTrack = queue[page]
-                        val isActivePage = page == playbackState.currentIndex
-                        val artworkScale by animateFloatAsState(
-                            targetValue = if (isActivePage && playbackState.isPlaying) 1.0f else 0.92f,
-                            animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-                            label = "lockArtworkScale"
+                            .padding(horizontal = 8.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(18.dp)
+                    ) {
+                        TrackArtwork(
+                            track = pageTrack,
+                            shape = RoundedCornerShape(28.dp),
+                            contentDescription = pageTrack.title,
+                            modifier = Modifier
+                                .fillMaxWidth(0.76f)
+                                .widthIn(max = 280.dp)
+                                .aspectRatio(1f)
+                                .scale(artworkScale)
+                                .shadow(22.dp, RoundedCornerShape(28.dp))
                         )
 
                         Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 8.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(18.dp)
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
-                            TrackArtwork(
-                                track = pageTrack,
-                                shape = RoundedCornerShape(28.dp),
-                                contentDescription = pageTrack.title,
-                                modifier = Modifier
-                                    .fillMaxWidth(0.76f)
-                                    .widthIn(max = 280.dp)
-                                    .aspectRatio(1f)
-                                    .scale(artworkScale)
-                                    .shadow(22.dp, RoundedCornerShape(28.dp))
+                            Text(
+                                text = pageTrack.title,
+                                style = MaterialTheme.typography.headlineMedium,
+                                color = MaterialTheme.colorScheme.onBackground,
+                                textAlign = TextAlign.Center,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
-
-                            Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                Text(
-                                    text = pageTrack.title,
-                                    style = MaterialTheme.typography.headlineMedium,
-                                    color = MaterialTheme.colorScheme.onBackground,
-                                    textAlign = TextAlign.Center,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Text(
-                                    text = pageTrack.artist,
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    textAlign = TextAlign.Center,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
+                            Text(
+                                text = pageTrack.artist,
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
                     }
                 }
@@ -360,60 +383,16 @@ private fun LockScreenPlayerView(
                 )
             }
 
-            // Minimal Progress & Transport Controls
             if (currentTrack != null) {
-                val duration = playbackState.durationMs.coerceAtLeast(1L)
-                var isDragging by remember { mutableStateOf(false) }
-                var dragFraction by remember { mutableFloatStateOf(0f) }
-                val progressFraction = if (isDragging) {
-                    dragFraction
-                } else {
-                    (playbackState.positionMs.toFloat() / duration.toFloat()).coerceIn(0f, 1f)
-                }
-
                 Column(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Column(modifier = Modifier.fillMaxWidth()) {
-                        Slider(
-                            value = progressFraction,
-                            onValueChange = { value ->
-                                isDragging = true
-                                dragFraction = value
-                            },
-                            onValueChangeFinished = {
-                                onSeekTo((dragFraction * duration).toLong())
-                                isDragging = false
-                            },
-                            colors = SliderDefaults.colors(
-                                thumbColor = trackAccent,
-                                activeTrackColor = trackAccent,
-                                inactiveTrackColor = MaterialTheme.colorScheme.outlineVariant
-                            ),
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            val displayedPos = if (isDragging) {
-                                (dragFraction * duration).toLong()
-                            } else {
-                                playbackState.positionMs
-                            }
-                            Text(
-                                text = formatDuration(displayedPos),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Text(
-                                text = formatDuration(playbackState.durationMs),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
+                    LockProgressSection(
+                        progressStateFlow = progressStateFlow,
+                        trackAccent = trackAccent,
+                        onSeekTo = onSeekTo
+                    )
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -526,6 +505,63 @@ private fun LockScreenPlayerView(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun LockProgressSection(
+    progressStateFlow: StateFlow<PlaybackProgress>,
+    trackAccent: Color,
+    onSeekTo: (Long) -> Unit
+) {
+    val progressState by progressStateFlow.collectAsStateWithLifecycle()
+    val duration = progressState.durationMs.coerceAtLeast(1L)
+    var isDragging by remember { mutableStateOf(false) }
+    var dragFraction by remember { mutableFloatStateOf(0f) }
+    val progressFraction = if (isDragging) {
+        dragFraction
+    } else {
+        (progressState.positionMs.toFloat() / duration.toFloat()).coerceIn(0f, 1f)
+    }
+
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Slider(
+            value = progressFraction,
+            onValueChange = { value ->
+                isDragging = true
+                dragFraction = value
+            },
+            onValueChangeFinished = {
+                onSeekTo((dragFraction * duration).toLong())
+                isDragging = false
+            },
+            colors = SliderDefaults.colors(
+                thumbColor = trackAccent,
+                activeTrackColor = trackAccent,
+                inactiveTrackColor = MaterialTheme.colorScheme.outlineVariant
+            ),
+            modifier = Modifier.fillMaxWidth()
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            val displayedPos = if (isDragging) {
+                (dragFraction * duration).toLong()
+            } else {
+                progressState.positionMs
+            }
+            Text(
+                text = formatDuration(displayedPos),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(
+                text = formatDuration(progressState.durationMs),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }

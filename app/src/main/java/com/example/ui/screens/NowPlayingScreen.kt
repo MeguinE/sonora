@@ -1,10 +1,15 @@
 package com.example.ui.screens
 
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -61,6 +66,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -76,12 +82,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import android.content.Intent
-import android.net.Uri
-import android.os.Build
-import android.provider.Settings
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
 import com.example.data.local.TrackEntity
+import com.example.player.PlaybackProgress
 import com.example.player.PlaybackUiState
 import com.example.player.RepeatModeOption
 import com.example.player.SleepTimerOption
@@ -90,11 +94,13 @@ import com.example.ui.components.QueueBottomSheet
 import com.example.ui.components.SleepTimerDialog
 import com.example.ui.components.TrackArtwork
 import com.example.ui.components.formatDuration
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 
 @Composable
 fun NowPlayingScreen(
     playbackState: PlaybackUiState,
+    progressStateFlow: StateFlow<PlaybackProgress>,
     lockScreenModeEnabled: Boolean,
     onToggleLockScreenMode: (Boolean) -> Unit,
     onOpenLockScreenPlayer: () -> Unit,
@@ -142,7 +148,6 @@ fun NowPlayingScreen(
                 .fillMaxSize()
                 .padding(horizontal = 20.dp)
         ) {
-            // Top bar
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -267,8 +272,8 @@ fun NowPlayingScreen(
                                 NowPlayingControlsColumn(
                                     track = track,
                                     playbackState = playbackState,
+                                    progressStateFlow = progressStateFlow,
                                     lockScreenModeEnabled = lockScreenModeEnabled,
-                                    trackAccent = trackAccent,
                                     onToggleFavorite = { onToggleFavorite(track) },
                                     onAddToPlaylist = { onAddToPlaylist(track) },
                                     onSeekTo = onSeekTo,
@@ -305,8 +310,8 @@ fun NowPlayingScreen(
                             NowPlayingControlsColumn(
                                 track = track,
                                 playbackState = playbackState,
+                                progressStateFlow = progressStateFlow,
                                 lockScreenModeEnabled = lockScreenModeEnabled,
-                                trackAccent = trackAccent,
                                 onToggleFavorite = { onToggleFavorite(track) },
                                 onAddToPlaylist = { onAddToPlaylist(track) },
                                 onSeekTo = onSeekTo,
@@ -468,13 +473,25 @@ private fun SwipeableArtworkPager(
     val queue = playbackState.queue
     if (queue.isEmpty()) return
     val safeIndex = playbackState.currentIndex.coerceIn(0, queue.lastIndex)
+    val latestIndex by rememberUpdatedState(playbackState.currentIndex)
     val pagerState = rememberPagerState(
         initialPage = safeIndex,
         pageCount = { queue.size }
     )
 
+    var userInitiatedDrag by remember { mutableStateOf(false) }
+
+    LaunchedEffect(pagerState) {
+        pagerState.interactionSource.interactions.collect { interaction ->
+            if (interaction is DragInteraction.Start) {
+                userInitiatedDrag = true
+            }
+        }
+    }
+
     LaunchedEffect(safeIndex, queue.size) {
         if (pagerState.currentPage != safeIndex && !pagerState.isScrollInProgress) {
+            userInitiatedDrag = false
             pagerState.animateScrollToPage(safeIndex)
         }
     }
@@ -483,8 +500,11 @@ private fun SwipeableArtworkPager(
         snapshotFlow { pagerState.settledPage }
             .distinctUntilChanged()
             .collect { page ->
-                if (page in queue.indices && page != playbackState.currentIndex) {
+                if (userInitiatedDrag && page in queue.indices && page != latestIndex) {
+                    userInitiatedDrag = false
                     onJumpToQueueIndex(page)
+                } else {
+                    userInitiatedDrag = false
                 }
             }
     }
@@ -522,8 +542,8 @@ private fun SwipeableArtworkPager(
 private fun NowPlayingControlsColumn(
     track: TrackEntity,
     playbackState: PlaybackUiState,
+    progressStateFlow: StateFlow<PlaybackProgress>,
     lockScreenModeEnabled: Boolean,
-    trackAccent: Color,
     onToggleFavorite: () -> Unit,
     onAddToPlaylist: () -> Unit,
     onSeekTo: (Long) -> Unit,
@@ -536,21 +556,10 @@ private fun NowPlayingControlsColumn(
     onOpenSleepTimer: () -> Unit,
     onOpenLockMode: () -> Unit
 ) {
-    val duration = playbackState.durationMs.coerceAtLeast(1L)
-    var isDragging by remember { mutableStateOf(false) }
-    var dragFraction by remember { mutableFloatStateOf(0f) }
-
-    val progressFraction = if (isDragging) {
-        dragFraction
-    } else {
-        (playbackState.positionMs.toFloat() / duration.toFloat()).coerceIn(0f, 1f)
-    }
-
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // Title + Artist + Favorite + Add to Playlist
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
@@ -602,47 +611,11 @@ private fun NowPlayingControlsColumn(
             }
         }
 
-        // Seek Slider + Timestamps
-        Column(modifier = Modifier.fillMaxWidth()) {
-            Slider(
-                value = progressFraction,
-                onValueChange = { value ->
-                    isDragging = true
-                    dragFraction = value
-                },
-                onValueChangeFinished = {
-                    val targetMs = (dragFraction * duration).toLong()
-                    onSeekTo(targetMs)
-                    isDragging = false
-                },
-                colors = SliderDefaults.colors(
-                    thumbColor = MaterialTheme.colorScheme.primary,
-                    activeTrackColor = MaterialTheme.colorScheme.primary,
-                    inactiveTrackColor = MaterialTheme.colorScheme.outlineVariant
-                ),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("now_playing_seekbar")
-            )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                val displayedPos = if (isDragging) (dragFraction * duration).toLong() else playbackState.positionMs
-                Text(
-                    text = formatDuration(displayedPos),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Text(
-                    text = formatDuration(playbackState.durationMs),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
+        NowPlayingProgressSection(
+            progressStateFlow = progressStateFlow,
+            onSeekTo = onSeekTo
+        )
 
-        // Main Transport Controls
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -730,7 +703,6 @@ private fun NowPlayingControlsColumn(
             }
         }
 
-        // Studio Tools Row: Speed, Sleep Timer, Lock Screen View
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -763,6 +735,62 @@ private fun NowPlayingControlsColumn(
                 modifier = Modifier
                     .weight(1f)
                     .testTag("now_playing_lock_pill")
+            )
+        }
+    }
+}
+
+@Composable
+private fun NowPlayingProgressSection(
+    progressStateFlow: StateFlow<PlaybackProgress>,
+    onSeekTo: (Long) -> Unit
+) {
+    val progressState by progressStateFlow.collectAsStateWithLifecycle()
+    val duration = progressState.durationMs.coerceAtLeast(1L)
+    var isDragging by remember { mutableStateOf(false) }
+    var dragFraction by remember { mutableFloatStateOf(0f) }
+
+    val progressFraction = if (isDragging) {
+        dragFraction
+    } else {
+        (progressState.positionMs.toFloat() / duration.toFloat()).coerceIn(0f, 1f)
+    }
+
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Slider(
+            value = progressFraction,
+            onValueChange = { value ->
+                isDragging = true
+                dragFraction = value
+            },
+            onValueChangeFinished = {
+                val targetMs = (dragFraction * duration).toLong()
+                onSeekTo(targetMs)
+                isDragging = false
+            },
+            colors = SliderDefaults.colors(
+                thumbColor = MaterialTheme.colorScheme.primary,
+                activeTrackColor = MaterialTheme.colorScheme.primary,
+                inactiveTrackColor = MaterialTheme.colorScheme.outlineVariant
+            ),
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("now_playing_seekbar")
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            val displayedPos = if (isDragging) (dragFraction * duration).toLong() else progressState.positionMs
+            Text(
+                text = formatDuration(displayedPos),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(
+                text = formatDuration(progressState.durationMs),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }

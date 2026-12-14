@@ -34,6 +34,7 @@
 
         <activity
             android:name=".ui.screens.LockScreenPlayerActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|uiMode"
             android:excludeFromRecents="true"
             android:exported="false"
             android:launchMode="singleTop"

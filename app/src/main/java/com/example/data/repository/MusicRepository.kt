@@ -353,6 +353,27 @@ class MusicRepository(
         return try {
             val dir = File(context.filesDir, "artworks").apply { mkdirs() }
             val file = File(dir, "art_${sha256Short(uriString)}.jpg")
+            if (file.exists() && file.length() > 0L) {
+                return file.absolutePath
+            }
+            val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+            val maxDim = maxOf(bounds.outWidth, bounds.outHeight)
+            if (maxDim > 640) {
+                var sampleSize = 1
+                while (maxDim / (sampleSize * 2) >= 512) {
+                    sampleSize *= 2
+                }
+                val opts = android.graphics.BitmapFactory.Options().apply { inSampleSize = sampleSize }
+                val bmp = android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts)
+                if (bmp != null) {
+                    file.outputStream().use { out ->
+                        bmp.compress(android.graphics.Bitmap.CompressFormat.JPEG, 86, out)
+                    }
+                    bmp.recycle()
+                    return file.absolutePath
+                }
+            }
             file.writeBytes(bytes)
             file.absolutePath
         } catch (_: Exception) {

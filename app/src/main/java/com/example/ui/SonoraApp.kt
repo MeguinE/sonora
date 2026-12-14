@@ -42,6 +42,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -54,6 +55,9 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -123,6 +127,21 @@ fun SonoraApp(
         }
     )
 
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_START -> viewModel.playbackController.onUiStarted()
+                Lifecycle.Event.ON_STOP -> viewModel.playbackController.onUiStopped()
+                else -> {}
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
+    }
+
     LaunchedEffect(Unit) {
         if (!hasAudioPermission) {
             audioPermissionLauncher.launch(audioPermissionName)
@@ -187,6 +206,7 @@ fun SonoraApp(
                         ) {
                             MiniPlayerBar(
                                 playbackState = playbackState,
+                                progressStateFlow = viewModel.progressState,
                                 onOpenNowPlaying = { navController.navigate(NowPlayingRoute) },
                                 onTogglePlayPause = {
                                     maybeRequestNotificationPermission()
@@ -457,6 +477,7 @@ fun SonoraApp(
                         composable<NowPlayingRoute> {
                             NowPlayingScreen(
                                 playbackState = playbackState,
+                                progressStateFlow = viewModel.progressState,
                                 lockScreenModeEnabled = lockScreenModeEnabled,
                                 onToggleLockScreenMode = { viewModel.setLockScreenMode(it) },
                                 onOpenLockScreenPlayer = {
@@ -499,6 +520,7 @@ fun SonoraApp(
                         ) {
                             MiniPlayerBar(
                                 playbackState = playbackState,
+                                progressStateFlow = viewModel.progressState,
                                 onOpenNowPlaying = { navController.navigate(NowPlayingRoute) },
                                 onTogglePlayPause = {
                                     maybeRequestNotificationPermission()
