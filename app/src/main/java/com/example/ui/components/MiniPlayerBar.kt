@@ -1,6 +1,8 @@
 package com.example.ui.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -30,6 +32,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -51,34 +55,50 @@ fun MiniPlayerBar(
     modifier: Modifier = Modifier
 ) {
     val track = playbackState.currentTrack ?: return
+    val trackAccent = Color(track.accentHex)
 
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 6.dp)
-            .clip(RoundedCornerShape(20.dp))
+            .padding(horizontal = 14.dp, vertical = 6.dp)
+            .clip(RoundedCornerShape(26.dp))
             .clickable(onClick = onOpenNowPlaying)
             .testTag("mini_player_bar"),
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        tonalElevation = 6.dp,
-        shadowElevation = 8.dp
+        shape = RoundedCornerShape(26.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.96f),
+        border = BorderStroke(
+            width = 1.dp,
+            brush = Brush.horizontalGradient(
+                colors = listOf(
+                    trackAccent.copy(alpha = 0.55f),
+                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+                )
+            )
+        ),
+        tonalElevation = 8.dp,
+        shadowElevation = 10.dp
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            MiniProgressLine(progressStateFlow = progressStateFlow)
-
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                    .padding(start = 10.dp, end = 6.dp, top = 8.dp, bottom = 7.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                TrackArtwork(
-                    track = track,
-                    shape = RoundedCornerShape(12.dp),
-                    contentDescription = track.title,
-                    modifier = Modifier.size(46.dp)
-                )
+                Box(
+                    modifier = Modifier
+                        .size(46.dp)
+                        .clip(CircleShape)
+                        .border(1.5.dp, trackAccent.copy(alpha = 0.7f), CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    TrackArtwork(
+                        track = track,
+                        shape = CircleShape,
+                        contentDescription = track.title,
+                        modifier = Modifier.size(44.dp)
+                    )
+                }
 
                 Spacer(modifier = Modifier.width(12.dp))
 
@@ -104,7 +124,7 @@ fun MiniPlayerBar(
 
                 Box(
                     modifier = Modifier
-                        .size(44.dp)
+                        .size(42.dp)
                         .clip(CircleShape)
                         .background(MaterialTheme.colorScheme.primary)
                         .clickable(onClick = onTogglePlayPause)
@@ -117,11 +137,11 @@ fun MiniPlayerBar(
                             if (playbackState.isPlaying) R.string.action_pause else R.string.action_play
                         ),
                         tint = MaterialTheme.colorScheme.onPrimary,
-                        modifier = Modifier.size(24.dp)
+                        modifier = Modifier.size(23.dp)
                     )
                 }
 
-                Spacer(modifier = Modifier.width(4.dp))
+                Spacer(modifier = Modifier.width(2.dp))
 
                 IconButton(
                     onClick = onSkipNext,
@@ -136,12 +156,20 @@ fun MiniPlayerBar(
                     )
                 }
             }
+
+            MiniProgressLine(
+                progressStateFlow = progressStateFlow,
+                trackAccent = trackAccent
+            )
         }
     }
 }
 
 @Composable
-private fun MiniProgressLine(progressStateFlow: StateFlow<PlaybackProgress>) {
+private fun MiniProgressLine(
+    progressStateFlow: StateFlow<PlaybackProgress>,
+    trackAccent: Color
+) {
     val progressState by progressStateFlow.collectAsStateWithLifecycle()
     val progress = if (progressState.durationMs > 0L) {
         (progressState.positionMs.toFloat() / progressState.durationMs.toFloat()).coerceIn(0f, 1f)
@@ -152,7 +180,7 @@ private fun MiniProgressLine(progressStateFlow: StateFlow<PlaybackProgress>) {
         modifier = Modifier
             .fillMaxWidth()
             .height(2.5.dp),
-        color = MaterialTheme.colorScheme.primary,
-        trackColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+        color = trackAccent,
+        trackColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
     )
 }

@@ -1,6 +1,7 @@
 package com.example.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
@@ -36,6 +38,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -59,36 +63,65 @@ fun TrackRow(
     modifier: Modifier = Modifier
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
+    val trackAccent = Color(track.accentHex)
 
-    val rowBg = if (isCurrent) {
-        MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+    val rowBrush = if (isCurrent) {
+        Brush.horizontalGradient(
+            colors = listOf(
+                MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
+                MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.85f)
+            )
+        )
     } else {
-        MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.55f)
+        Brush.horizontalGradient(
+            colors = listOf(
+                MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.72f),
+                MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.42f)
+            )
+        )
+    }
+
+    val rowBorder = if (isCurrent) {
+        MaterialTheme.colorScheme.primary.copy(alpha = 0.42f)
+    } else {
+        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
     }
 
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(rowBg)
+            .clip(RoundedCornerShape(18.dp))
+            .background(rowBrush)
+            .border(1.dp, rowBorder, RoundedCornerShape(18.dp))
             .clickable(onClick = onClick)
-            .padding(start = 10.dp, end = 4.dp, top = 10.dp, bottom = 10.dp)
+            .padding(start = 10.dp, end = 4.dp, top = 9.dp, bottom = 9.dp)
             .testTag("track_row_${track.id}"),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(modifier = Modifier.size(54.dp), contentAlignment = Alignment.Center) {
+        Box(
+            modifier = Modifier
+                .size(54.dp)
+                .clip(CircleShape)
+                .border(
+                    width = if (isCurrent) 1.8.dp else 1.dp,
+                    color = if (isCurrent) MaterialTheme.colorScheme.primary
+                    else trackAccent.copy(alpha = 0.35f),
+                    shape = CircleShape
+                ),
+            contentAlignment = Alignment.Center
+        ) {
             TrackArtwork(
                 track = track,
-                shape = RoundedCornerShape(12.dp),
+                shape = CircleShape,
                 contentDescription = track.title,
-                modifier = Modifier.size(54.dp)
+                modifier = Modifier.size(52.dp)
             )
             if (isCurrent) {
                 Box(
                     modifier = Modifier
                         .size(54.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(MaterialTheme.colorScheme.background.copy(alpha = 0.55f)),
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.background.copy(alpha = 0.58f)),
                     contentAlignment = Alignment.Center
                 ) {
                     PlayingEqualizerBars(
@@ -129,7 +162,7 @@ fun TrackRow(
                 Text(
                     text = "•",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
                 )
                 Text(
                     text = formatDuration(track.durationMs),

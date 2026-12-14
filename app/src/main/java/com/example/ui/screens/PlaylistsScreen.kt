@@ -1,6 +1,8 @@
 package com.example.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,7 +12,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -37,6 +38,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -52,6 +55,7 @@ import com.example.data.local.TrackEntity
 import com.example.ui.PlaylistsUiState
 import com.example.ui.components.CreateOrEditPlaylistDialog
 import com.example.ui.components.TrackArtwork
+import com.example.ui.components.VinylHeroArtwork
 
 @Composable
 fun PlaylistsScreen(
@@ -70,7 +74,8 @@ fun PlaylistsScreen(
             .background(
                 Brush.verticalGradient(
                     colors = listOf(
-                        MaterialTheme.colorScheme.secondary.copy(alpha = 0.08f),
+                        MaterialTheme.colorScheme.secondary.copy(alpha = 0.11f),
+                        MaterialTheme.colorScheme.background,
                         MaterialTheme.colorScheme.background
                     )
                 )
@@ -143,6 +148,7 @@ fun PlaylistsScreen(
             onClick = { showCreateDialog = true },
             icon = { Icon(Icons.Rounded.Add, contentDescription = null) },
             text = { Text(stringResource(R.string.action_new_playlist)) },
+            shape = RoundedCornerShape(50),
             containerColor = MaterialTheme.colorScheme.primary,
             contentColor = MaterialTheme.colorScheme.onPrimary,
             modifier = Modifier
@@ -173,11 +179,12 @@ private fun SmartPlaylistCard(
     modifier: Modifier = Modifier
 ) {
     Surface(
-        shape = RoundedCornerShape(22.dp),
+        shape = RoundedCornerShape(24.dp),
         color = MaterialTheme.colorScheme.surfaceContainer,
+        border = BorderStroke(1.dp, accentColor.copy(alpha = 0.30f)),
         tonalElevation = 4.dp,
         modifier = modifier
-            .clip(RoundedCornerShape(22.dp))
+            .clip(RoundedCornerShape(24.dp))
             .clickable(onClick = onClick)
     ) {
         Column(
@@ -185,19 +192,27 @@ private fun SmartPlaylistCard(
                 .background(
                     Brush.linearGradient(
                         colors = listOf(
-                            accentColor.copy(alpha = 0.22f),
+                            accentColor.copy(alpha = 0.24f),
                             MaterialTheme.colorScheme.surfaceContainer
                         )
                     )
                 )
+                .drawBehind {
+                    drawCircle(
+                        color = accentColor.copy(alpha = 0.14f),
+                        radius = size.minDimension * 0.42f,
+                        center = Offset(size.width * 0.88f, size.height * 0.15f)
+                    )
+                }
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Box(
                 modifier = Modifier
-                    .size(42.dp)
+                    .size(44.dp)
                     .clip(CircleShape)
-                    .background(accentColor.copy(alpha = 0.2f)),
+                    .background(accentColor.copy(alpha = 0.22f))
+                    .border(1.dp, accentColor.copy(alpha = 0.45f), CircleShape),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
@@ -207,7 +222,7 @@ private fun SmartPlaylistCard(
                     modifier = Modifier.size(22.dp)
                 )
             }
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
@@ -230,11 +245,12 @@ private fun UserPlaylistRow(
     onClick: () -> Unit
 ) {
     Surface(
-        shape = RoundedCornerShape(18.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.85f),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)),
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(20.dp))
             .clickable(onClick = onClick)
             .testTag("playlist_card_${item.playlist.id}")
     ) {
@@ -242,7 +258,7 @@ private fun UserPlaylistRow(
             modifier = Modifier.padding(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            PlaylistMosaicArtwork(tracks = item.tracks, modifier = Modifier.size(60.dp))
+            PlaylistMosaicArtwork(tracks = item.tracks, modifier = Modifier.size(62.dp))
             Spacer(modifier = Modifier.width(14.dp))
             Column(
                 modifier = Modifier.weight(1f),
@@ -281,43 +297,63 @@ private fun UserPlaylistRow(
 @Composable
 fun PlaylistMosaicArtwork(
     tracks: List<TrackEntity>,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isHero: Boolean = false
 ) {
     if (tracks.isEmpty()) {
         Box(
             modifier = modifier
-                .clip(RoundedCornerShape(14.dp))
-                .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+                .clip(CircleShape)
+                .background(
+                    Brush.radialGradient(
+                        colors = listOf(
+                            MaterialTheme.colorScheme.surfaceContainerHighest,
+                            MaterialTheme.colorScheme.surfaceContainerHigh
+                        )
+                    )
+                )
+                .border(
+                    1.5.dp,
+                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f),
+                    CircleShape
+                ),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = Icons.AutoMirrored.Rounded.QueueMusic,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(26.dp)
+                modifier = Modifier.size(if (isHero) 44.dp else 26.dp)
             )
         }
     } else if (tracks.size < 4) {
-        TrackArtwork(
+        VinylHeroArtwork(
             track = tracks.first(),
-            shape = RoundedCornerShape(14.dp),
+            showCenterJewel = isHero,
+            showOuterAura = isHero,
             modifier = modifier
         )
     } else {
         Column(
-            modifier = modifier.clip(RoundedCornerShape(14.dp)),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
+            modifier = modifier
+                .clip(CircleShape)
+                .border(
+                    width = if (isHero) 2.dp else 1.2.dp,
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.45f),
+                    shape = CircleShape
+                ),
+            verticalArrangement = Arrangement.spacedBy(1.5.dp)
         ) {
             Row(
                 modifier = Modifier.weight(1f),
-                horizontalArrangement = Arrangement.spacedBy(2.dp)
+                horizontalArrangement = Arrangement.spacedBy(1.5.dp)
             ) {
                 TrackArtwork(track = tracks[0], shape = RoundedCornerShape(0.dp), modifier = Modifier.weight(1f).fillMaxSize())
                 TrackArtwork(track = tracks[1], shape = RoundedCornerShape(0.dp), modifier = Modifier.weight(1f).fillMaxSize())
             }
             Row(
                 modifier = Modifier.weight(1f),
-                horizontalArrangement = Arrangement.spacedBy(2.dp)
+                horizontalArrangement = Arrangement.spacedBy(1.5.dp)
             ) {
                 TrackArtwork(track = tracks[2], shape = RoundedCornerShape(0.dp), modifier = Modifier.weight(1f).fillMaxSize())
                 TrackArtwork(track = tracks[3], shape = RoundedCornerShape(0.dp), modifier = Modifier.weight(1f).fillMaxSize())

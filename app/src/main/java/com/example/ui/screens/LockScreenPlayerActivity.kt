@@ -9,7 +9,9 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.layout.Arrangement
@@ -82,7 +84,7 @@ import com.example.data.local.TrackEntity
 import com.example.player.PlaybackProgress
 import com.example.player.PlaybackUiState
 import com.example.player.RepeatModeOption
-import com.example.ui.components.TrackArtwork
+import com.example.ui.components.VinylHeroArtwork
 import com.example.ui.components.formatDuration
 import com.example.ui.theme.SonoraTheme
 import kotlinx.coroutines.delay
@@ -225,7 +227,11 @@ private fun LockScreenPlayerView(
             ) {
                 Surface(
                     shape = RoundedCornerShape(50),
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.75f)
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.72f),
+                    border = BorderStroke(
+                        1.dp,
+                        trackAccent.copy(alpha = 0.35f)
+                    )
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
@@ -246,17 +252,26 @@ private fun LockScreenPlayerView(
                     }
                 }
 
-                IconButton(
+                Surface(
                     onClick = onExitLockView,
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.72f),
+                    border = BorderStroke(
+                        1.dp,
+                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
+                    ),
                     modifier = Modifier
-                        .minimumInteractiveComponentSize()
+                        .size(42.dp)
                         .testTag("lock_mode_close_button")
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Close,
-                        contentDescription = stringResource(R.string.lock_mode_exit),
-                        tint = MaterialTheme.colorScheme.onSurface
-                    )
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Rounded.Close,
+                            contentDescription = stringResource(R.string.lock_mode_exit),
+                            tint = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
                 }
             }
 
@@ -340,16 +355,14 @@ private fun LockScreenPlayerView(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(18.dp)
                     ) {
-                        TrackArtwork(
+                        VinylHeroArtwork(
                             track = pageTrack,
-                            shape = RoundedCornerShape(28.dp),
                             contentDescription = pageTrack.title,
                             modifier = Modifier
-                                .fillMaxWidth(0.76f)
-                                .widthIn(max = 280.dp)
+                                .fillMaxWidth(0.78f)
+                                .widthIn(max = 288.dp)
                                 .aspectRatio(1f)
                                 .scale(artworkScale)
-                                .shadow(22.dp, RoundedCornerShape(28.dp))
                         )
 
                         Column(
@@ -429,9 +442,23 @@ private fun LockScreenPlayerView(
 
                         Box(
                             modifier = Modifier
-                                .size(72.dp)
+                                .size(74.dp)
+                                .shadow(
+                                    elevation = 16.dp,
+                                    shape = CircleShape,
+                                    ambientColor = trackAccent,
+                                    spotColor = trackAccent
+                                )
                                 .clip(CircleShape)
-                                .background(trackAccent)
+                                .background(
+                                    Brush.linearGradient(
+                                        colors = listOf(
+                                            trackAccent,
+                                            MaterialTheme.colorScheme.primary
+                                        )
+                                    )
+                                )
+                                .border(1.5.dp, Color.White.copy(alpha = 0.25f), CircleShape)
                                 .clickable(onClick = onTogglePlayPause)
                                 .testTag("lock_mode_play_pause"),
                             contentAlignment = Alignment.Center

@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
@@ -67,6 +69,7 @@ fun CreateOrEditPlaylistDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        shape = RoundedCornerShape(26.dp),
         title = {
             Text(
                 text = stringResource(
@@ -82,6 +85,7 @@ fun CreateOrEditPlaylistDialog(
                     onValueChange = { name = it },
                     label = { Text(stringResource(R.string.dialog_playlist_name_label)) },
                     singleLine = true,
+                    shape = RoundedCornerShape(16.dp),
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("playlist_name_input")
@@ -91,6 +95,7 @@ fun CreateOrEditPlaylistDialog(
                     onValueChange = { description = it },
                     label = { Text(stringResource(R.string.dialog_playlist_desc_label)) },
                     maxLines = 2,
+                    shape = RoundedCornerShape(16.dp),
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("playlist_desc_input")
@@ -101,6 +106,7 @@ fun CreateOrEditPlaylistDialog(
             Button(
                 onClick = { onConfirm(name, description) },
                 enabled = name.isNotBlank(),
+                shape = RoundedCornerShape(50),
                 modifier = Modifier.testTag("playlist_confirm_button")
             ) {
                 Text(stringResource(if (isEdit) R.string.action_save else R.string.action_create))
@@ -124,6 +130,7 @@ fun AddToPlaylistDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
+        shape = RoundedCornerShape(26.dp),
         title = {
             Text(
                 text = stringResource(R.string.menu_add_to_playlist),
@@ -137,11 +144,12 @@ fun AddToPlaylistDialog(
                     .heightIn(max = 320.dp)
             ) {
                 Surface(
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(16.dp),
                     color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(RoundedCornerShape(16.dp))
                         .clickable(onClick = onCreateNewPlaylist)
                         .testTag("dialog_new_playlist_row")
                 ) {
@@ -171,7 +179,7 @@ fun AddToPlaylistDialog(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(12.dp))
+                                .clip(RoundedCornerShape(14.dp))
                                 .clickable { onSelectPlaylist(item) }
                                 .padding(horizontal = 10.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically
@@ -224,7 +232,8 @@ fun QueueBottomSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surfaceContainer
+        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
     ) {
         Column(
             modifier = Modifier
@@ -268,15 +277,20 @@ fun QueueBottomSheet(
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Surface(
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(18.dp),
                     color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
                         modifier = Modifier.padding(12.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        TrackArtwork(track = current, modifier = Modifier.size(48.dp))
+                        TrackArtwork(
+                            track = current,
+                            shape = CircleShape,
+                            modifier = Modifier.size(48.dp)
+                        )
                         Spacer(modifier = Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
@@ -300,7 +314,7 @@ fun QueueBottomSheet(
             }
 
             Spacer(modifier = Modifier.height(16.dp))
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
             Spacer(modifier = Modifier.height(12.dp))
 
             val upcomingCount = (playbackState.queue.size - (playbackState.currentIndex + 1)).coerceAtLeast(0)
@@ -331,14 +345,14 @@ fun QueueBottomSheet(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clip(RoundedCornerShape(12.dp))
+                                    .clip(RoundedCornerShape(14.dp))
                                     .clickable { onJumpToIndex(index) }
                                     .padding(horizontal = 8.dp, vertical = 8.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 TrackArtwork(
                                     track = item,
-                                    shape = RoundedCornerShape(10.dp),
+                                    shape = CircleShape,
                                     modifier = Modifier.size(42.dp)
                                 )
                                 Spacer(modifier = Modifier.width(12.dp))
@@ -392,6 +406,7 @@ fun SleepTimerDialog(
     )
     AlertDialog(
         onDismissRequest = onDismiss,
+        shape = RoundedCornerShape(26.dp),
         title = {
             Text(stringResource(R.string.sleep_timer_title), style = MaterialTheme.typography.headlineSmall)
         },
@@ -401,7 +416,7 @@ fun SleepTimerDialog(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(10.dp))
+                            .clip(RoundedCornerShape(12.dp))
                             .clickable {
                                 onSelect(option)
                                 onDismiss()
@@ -439,6 +454,7 @@ fun PlaybackSpeedDialog(
     val speeds = listOf(0.8f, 1.0f, 1.25f, 1.5f)
     AlertDialog(
         onDismissRequest = onDismiss,
+        shape = RoundedCornerShape(26.dp),
         title = {
             Text(stringResource(R.string.speed_dialog_title), style = MaterialTheme.typography.headlineSmall)
         },
@@ -448,7 +464,7 @@ fun PlaybackSpeedDialog(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(10.dp))
+                            .clip(RoundedCornerShape(12.dp))
                             .clickable {
                                 onSelectSpeed(speed)
                                 onDismiss()

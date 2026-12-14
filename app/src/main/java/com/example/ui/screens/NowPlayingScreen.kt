@@ -7,7 +7,9 @@ import android.provider.Settings
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.layout.Arrangement
@@ -92,7 +94,7 @@ import com.example.player.SleepTimerOption
 import com.example.ui.components.PlaybackSpeedDialog
 import com.example.ui.components.QueueBottomSheet
 import com.example.ui.components.SleepTimerDialog
-import com.example.ui.components.TrackArtwork
+import com.example.ui.components.VinylHeroArtwork
 import com.example.ui.components.formatDuration
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -155,66 +157,112 @@ fun NowPlayingScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                IconButton(
+                Surface(
                     onClick = onCollapse,
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.72f),
+                    border = BorderStroke(
+                        1.dp,
+                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
+                    ),
                     modifier = Modifier
-                        .minimumInteractiveComponentSize()
+                        .size(42.dp)
                         .testTag("now_playing_collapse")
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.KeyboardArrowDown,
-                        contentDescription = stringResource(R.string.action_back),
-                        modifier = Modifier.size(30.dp)
-                    )
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Rounded.KeyboardArrowDown,
+                            contentDescription = stringResource(R.string.action_back),
+                            modifier = Modifier.size(26.dp)
+                        )
+                    }
                 }
 
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(
-                        text = stringResource(R.string.now_playing_label),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.68f),
+                    border = BorderStroke(
+                        1.dp,
+                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
                     )
-                    if (playbackState.sleepTimerOption != SleepTimerOption.OFF) {
-                        val badgeText = if (playbackState.sleepTimerOption == SleepTimerOption.END_OF_TRACK) {
-                            stringResource(R.string.sleep_timer_end_of_track)
-                        } else {
-                            stringResource(
-                                R.string.sleep_timer_active_badge,
-                                formatDuration(playbackState.sleepTimerRemainingMs)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            text = stringResource(R.string.now_playing_label),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        if (playbackState.sleepTimerOption != SleepTimerOption.OFF) {
+                            val badgeText = if (playbackState.sleepTimerOption == SleepTimerOption.END_OF_TRACK) {
+                                stringResource(R.string.sleep_timer_end_of_track)
+                            } else {
+                                stringResource(
+                                    R.string.sleep_timer_active_badge,
+                                    formatDuration(playbackState.sleepTimerRemainingMs)
+                                )
+                            }
+                            Text(
+                                text = badgeText,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.tertiary
                             )
                         }
-                        Text(
-                            text = badgeText,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.tertiary
-                        )
                     }
                 }
 
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Surface(
                         onClick = { showLockModeDialog = true },
+                        shape = CircleShape,
+                        color = if (lockScreenModeEnabled) {
+                            MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)
+                        } else {
+                            MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.72f)
+                        },
+                        border = BorderStroke(
+                            1.dp,
+                            if (lockScreenModeEnabled) MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
+                            else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
+                        ),
                         modifier = Modifier
-                            .minimumInteractiveComponentSize()
+                            .size(42.dp)
                             .testTag("now_playing_lock_mode_button")
                     ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Lock,
-                            contentDescription = stringResource(R.string.action_lock_screen_mode),
-                            tint = if (lockScreenModeEnabled) MaterialTheme.colorScheme.primary
-                            else MaterialTheme.colorScheme.onSurface
-                        )
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Rounded.Lock,
+                                contentDescription = stringResource(R.string.action_lock_screen_mode),
+                                tint = if (lockScreenModeEnabled) MaterialTheme.colorScheme.primary
+                                else MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.size(19.dp)
+                            )
+                        }
                     }
-                    IconButton(
+                    Surface(
                         onClick = { showQueueSheet = true },
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.72f),
+                        border = BorderStroke(
+                            1.dp,
+                            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
+                        ),
                         modifier = Modifier
-                            .minimumInteractiveComponentSize()
+                            .size(42.dp)
                             .testTag("now_playing_queue_button")
                     ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.QueueMusic,
-                            contentDescription = stringResource(R.string.action_queue)
-                        )
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.QueueMusic,
+                                contentDescription = stringResource(R.string.action_queue),
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
                     }
                 }
             }
@@ -525,14 +573,12 @@ private fun SwipeableArtworkPager(
             modifier = Modifier.fillMaxSize(),
             contentAlignment = Alignment.Center
         ) {
-            TrackArtwork(
+            VinylHeroArtwork(
                 track = pageTrack,
-                shape = RoundedCornerShape(28.dp),
                 contentDescription = pageTrack.title,
                 modifier = Modifier
                     .fillMaxSize()
                     .scale(artworkScale)
-                    .shadow(22.dp, RoundedCornerShape(28.dp))
             )
         }
     }
@@ -650,9 +696,23 @@ private fun NowPlayingControlsColumn(
 
             Box(
                 modifier = Modifier
-                    .size(72.dp)
+                    .size(74.dp)
+                    .shadow(
+                        elevation = 16.dp,
+                        shape = CircleShape,
+                        ambientColor = Color(track.accentHex),
+                        spotColor = Color(track.accentHex)
+                    )
                     .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primary)
+                    .background(
+                        Brush.linearGradient(
+                            colors = listOf(
+                                MaterialTheme.colorScheme.primary,
+                                Color(track.accentHex)
+                            )
+                        )
+                    )
+                    .border(1.5.dp, Color.White.copy(alpha = 0.25f), CircleShape)
                     .clickable(onClick = onTogglePlayPause)
                     .testTag("now_playing_play_pause"),
                 contentAlignment = Alignment.Center
@@ -805,11 +865,16 @@ private fun StudioToolPill(
     modifier: Modifier = Modifier
 ) {
     Surface(
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(50),
         color = if (active) MaterialTheme.colorScheme.primaryContainer
-        else MaterialTheme.colorScheme.surfaceContainerHigh,
+        else MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.85f),
+        border = BorderStroke(
+            1.dp,
+            if (active) MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)
+            else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
+        ),
         modifier = modifier
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(50))
             .clickable(onClick = onClick)
     ) {
         Row(

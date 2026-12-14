@@ -31,12 +31,15 @@ import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material.icons.outlined.GraphicEq
 import androidx.compose.material.icons.outlined.LibraryMusic
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -216,6 +219,17 @@ fun SonoraApp(
                             )
                         }
 
+                        HorizontalDivider(
+                            thickness = 1.dp,
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+                        )
+                        val navColors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = MaterialTheme.colorScheme.primary,
+                            selectedTextColor = MaterialTheme.colorScheme.primary,
+                            indicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
+                            unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                         NavigationBar(
                             windowInsets = WindowInsets.navigationBars,
                             containerColor = MaterialTheme.colorScheme.surfaceContainerLow
@@ -223,6 +237,7 @@ fun SonoraApp(
                             NavigationBarItem(
                                 selected = isLibrarySelected,
                                 onClick = { navigateTopLevel(LibraryRoute) },
+                                colors = navColors,
                                 icon = {
                                     Icon(
                                         imageVector = if (isLibrarySelected) Icons.Filled.LibraryMusic else Icons.Outlined.LibraryMusic,
@@ -235,6 +250,7 @@ fun SonoraApp(
                             NavigationBarItem(
                                 selected = isPlaylistsSelected,
                                 onClick = { navigateTopLevel(PlaylistsRoute) },
+                                colors = navColors,
                                 icon = {
                                     Icon(
                                         imageVector = if (isPlaylistsSelected) Icons.AutoMirrored.Filled.QueueMusic else Icons.AutoMirrored.Outlined.QueueMusic,
@@ -247,6 +263,7 @@ fun SonoraApp(
                             NavigationBarItem(
                                 selected = isNowPlayingScreen,
                                 onClick = { navController.navigate(NowPlayingRoute) },
+                                colors = navColors,
                                 icon = {
                                     Icon(
                                         imageVector = if (isNowPlayingScreen) Icons.Filled.GraphicEq else Icons.Outlined.GraphicEq,
@@ -263,6 +280,13 @@ fun SonoraApp(
         ) { innerPadding ->
             Row(modifier = Modifier.fillMaxSize()) {
                 if (useRail && !isNowPlayingScreen) {
+                    val railColors = NavigationRailItemDefaults.colors(
+                        selectedIconColor = MaterialTheme.colorScheme.primary,
+                        selectedTextColor = MaterialTheme.colorScheme.primary,
+                        indicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
+                        unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                     NavigationRail(
                         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
                         modifier = Modifier
@@ -274,6 +298,7 @@ fun SonoraApp(
                         NavigationRailItem(
                             selected = isLibrarySelected,
                             onClick = { navigateTopLevel(LibraryRoute) },
+                            colors = railColors,
                             icon = {
                                 Icon(
                                     imageVector = if (isLibrarySelected) Icons.Filled.LibraryMusic else Icons.Outlined.LibraryMusic,
@@ -286,6 +311,7 @@ fun SonoraApp(
                         NavigationRailItem(
                             selected = isPlaylistsSelected,
                             onClick = { navigateTopLevel(PlaylistsRoute) },
+                            colors = railColors,
                             icon = {
                                 Icon(
                                     imageVector = if (isPlaylistsSelected) Icons.AutoMirrored.Filled.QueueMusic else Icons.AutoMirrored.Outlined.QueueMusic,
@@ -298,6 +324,7 @@ fun SonoraApp(
                         NavigationRailItem(
                             selected = isNowPlayingScreen,
                             onClick = { navController.navigate(NowPlayingRoute) },
+                            colors = railColors,
                             icon = {
                                 Icon(
                                     imageVector = if (isNowPlayingScreen) Icons.Filled.GraphicEq else Icons.Outlined.GraphicEq,

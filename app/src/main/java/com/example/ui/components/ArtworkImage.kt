@@ -9,14 +9,15 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Album
@@ -28,12 +29,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -43,14 +45,12 @@ import coil.request.ImageRequest
 import com.example.data.local.TrackEntity
 import com.example.player.MediaItemMapper
 import java.io.File
-import kotlin.math.abs
-import kotlin.math.sin
 
 @Composable
 fun TrackArtwork(
     track: TrackEntity?,
     modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(14.dp),
+    shape: Shape = CircleShape,
     contentDescription: String? = null
 ) {
     val resId = MediaItemMapper.resolveArtworkDrawableRes(track?.artworkResName)
@@ -61,7 +61,7 @@ fun TrackArtwork(
             File(path).takeIf { it.exists() }
         }
     }
-    val accent = Color(track?.accentHex ?: 0xFFFF6B4AL)
+    val accent = Color(track?.accentHex ?: 0xFFFF6D5AL)
 
     Box(
         modifier = modifier
@@ -69,7 +69,7 @@ fun TrackArtwork(
             .background(
                 Brush.linearGradient(
                     colors = listOf(
-                        accent.copy(alpha = 0.28f),
+                        accent.copy(alpha = 0.30f),
                         MaterialTheme.colorScheme.surfaceContainerHighest
                     )
                 )
@@ -105,9 +105,157 @@ fun TrackArtwork(
                 Icon(
                     imageVector = Icons.Rounded.Album,
                     contentDescription = contentDescription,
-                    tint = accent.copy(alpha = 0.85f),
-                    modifier = Modifier.size(28.dp)
+                    tint = accent.copy(alpha = 0.9f),
+                    modifier = Modifier.fillMaxSize(0.54f)
                 )
+            }
+        }
+    }
+}
+
+@Composable
+fun VinylHeroArtwork(
+    track: TrackEntity?,
+    modifier: Modifier = Modifier,
+    showCenterJewel: Boolean = true,
+    showOuterAura: Boolean = true,
+    contentDescription: String? = null
+) {
+    val accent = Color(track?.accentHex ?: 0xFFFF6D5AL)
+    val rimHighlight = Color.White.copy(alpha = 0.28f)
+    val vinylBase = Color(0xFF101219)
+
+    Box(
+        modifier = modifier.then(
+            if (showOuterAura) {
+                Modifier.drawBehind {
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            colors = listOf(
+                                accent.copy(alpha = 0.36f),
+                                accent.copy(alpha = 0.12f),
+                                Color.Transparent
+                            ),
+                            center = center,
+                            radius = size.minDimension * 0.58f
+                        ),
+                        radius = size.minDimension * 0.58f,
+                        center = center
+                    )
+                }
+            } else Modifier
+        ),
+        contentAlignment = Alignment.Center
+    ) {
+        // Outer grooved vinyl disc rim
+        Box(
+            modifier = Modifier
+                .fillMaxSize(0.94f)
+                .shadow(
+                    elevation = 24.dp,
+                    shape = CircleShape,
+                    ambientColor = accent,
+                    spotColor = accent
+                )
+                .clip(CircleShape)
+                .background(
+                    Brush.sweepGradient(
+                        colors = listOf(
+                            vinylBase,
+                            Color(0xFF1C202C),
+                            vinylBase,
+                            Color(0xFF222736),
+                            vinylBase
+                        )
+                    )
+                )
+                .border(
+                    width = 1.5.dp,
+                    brush = Brush.linearGradient(
+                        colors = listOf(
+                            rimHighlight,
+                            accent.copy(alpha = 0.45f),
+                            Color.White.copy(alpha = 0.08f)
+                        )
+                    ),
+                    shape = CircleShape
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            // Static fine concentric vinyl grooves (no continuous animation overhead)
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val outerR = size.minDimension / 2f
+                val grooveRadii = listOf(0.96f, 0.92f, 0.88f)
+                grooveRadii.forEachIndexed { idx, factor ->
+                    drawCircle(
+                        color = if (idx % 2 == 0) {
+                            Color.White.copy(alpha = 0.07f)
+                        } else {
+                            Color.Black.copy(alpha = 0.35f)
+                        },
+                        radius = outerR * factor,
+                        style = Stroke(width = 1.dp.toPx())
+                    )
+                }
+                // Subtle diagonal specular light sheen across the vinyl collar
+                drawLine(
+                    brush = Brush.linearGradient(
+                        colors = listOf(
+                            Color.Transparent,
+                            Color.White.copy(alpha = 0.08f),
+                            Color.Transparent
+                        )
+                    ),
+                    start = Offset(0f, size.height * 0.25f),
+                    end = Offset(size.width, size.height * 0.75f),
+                    strokeWidth = size.minDimension * 0.14f
+                )
+            }
+
+            // Inner circular album cover framed by a glowing accent ring
+            Box(
+                modifier = Modifier
+                    .fillMaxSize(0.82f)
+                    .clip(CircleShape)
+                    .border(
+                        width = 2.dp,
+                        brush = Brush.linearGradient(
+                            colors = listOf(
+                                accent.copy(alpha = 0.85f),
+                                Color.White.copy(alpha = 0.35f),
+                                accent.copy(alpha = 0.45f)
+                            )
+                        ),
+                        shape = CircleShape
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                TrackArtwork(
+                    track = track,
+                    shape = CircleShape,
+                    contentDescription = contentDescription,
+                    modifier = Modifier.fillMaxSize()
+                )
+
+                if (showCenterJewel) {
+                    // Subtle frosted metallic spindle hub
+                    Box(
+                        modifier = Modifier
+                            .size(26.dp)
+                            .clip(CircleShape)
+                            .background(Color(0xCC12151E))
+                            .border(1.2.dp, Color.White.copy(alpha = 0.4f), CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(9.dp)
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.background)
+                                .border(0.8.dp, accent.copy(alpha = 0.7f), CircleShape)
+                        )
+                    }
+                }
             }
         }
     }
@@ -165,65 +313,6 @@ fun PlayingEqualizerBars(
                     .height((16f * fraction).dp)
                     .clip(RoundedCornerShape(2.dp))
                     .background(color)
-            )
-        }
-    }
-}
-
-@Composable
-fun StudioWaveformVisualizer(
-    isPlaying: Boolean,
-    progressFraction: Float,
-    accentColor: Color,
-    secondaryColor: Color,
-    modifier: Modifier = Modifier
-) {
-    val transition = rememberInfiniteTransition(label = "wave")
-    val phase by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = (Math.PI * 2).toFloat(),
-        animationSpec = infiniteRepeatable(
-            animation = tween(1800),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "phase"
-    )
-
-    val inactiveColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.25f)
-
-    Canvas(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(42.dp)
-    ) {
-        val barCount = 36
-        val spacing = size.width / barCount
-        val barWidth = (spacing * 0.56f).coerceAtLeast(3f)
-        val centerY = size.height / 2f
-
-        for (i in 0 until barCount) {
-            val normX = i.toFloat() / barCount
-            val baseSeed = abs(sin((i * 0.55f) + 0.8f))
-            val dynamicMod = if (isPlaying) {
-                0.45f + 0.55f * abs(sin(phase + i * 0.42f))
-            } else {
-                0.32f
-            }
-            val barH = (size.height * (0.20f + 0.75f * baseSeed * dynamicMod))
-                .coerceIn(6f, size.height)
-
-            val barColor = if (normX <= progressFraction) {
-                if (i % 3 == 0) secondaryColor else accentColor
-            } else {
-                inactiveColor
-            }
-
-            val left = i * spacing + (spacing - barWidth) / 2f
-            drawRoundRect(
-                color = barColor,
-                topLeft = Offset(left, centerY - barH / 2f),
-                size = Size(barWidth, barH),
-                cornerRadius = CornerRadius(barWidth / 2f, barWidth / 2f)
             )
         }
     }

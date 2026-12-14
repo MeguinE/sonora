@@ -1,7 +1,9 @@
 package com.example.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -58,10 +60,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.local.TrackEntity
@@ -69,8 +73,8 @@ import com.example.player.PlaybackUiState
 import com.example.ui.LibraryFilter
 import com.example.ui.LibrarySort
 import com.example.ui.LibraryUiState
-import com.example.ui.components.TrackArtwork
 import com.example.ui.components.TrackRow
+import com.example.ui.components.VinylHeroArtwork
 
 @Composable
 fun LibraryScreen(
@@ -91,7 +95,7 @@ fun LibraryScreen(
     onAddToQueue: (TrackEntity) -> Unit,
     onAddToPlaylist: (TrackEntity) -> Unit,
     onDeleteTrack: (TrackEntity) -> Unit,
-    bottomContentPadding: androidx.compose.ui.unit.Dp,
+    bottomContentPadding: Dp,
     modifier: Modifier = Modifier
 ) {
     var searchVisible by remember { mutableStateOf(false) }
@@ -103,14 +107,15 @@ fun LibraryScreen(
             .background(
                 Brush.verticalGradient(
                     colors = listOf(
-                        MaterialTheme.colorScheme.primary.copy(alpha = 0.09f),
+                        MaterialTheme.colorScheme.primary.copy(alpha = 0.13f),
+                        MaterialTheme.colorScheme.secondary.copy(alpha = 0.04f),
                         MaterialTheme.colorScheme.background,
                         MaterialTheme.colorScheme.background
                     )
                 )
             ),
         contentPadding = PaddingValues(top = 12.dp, bottom = bottomContentPadding + 20.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
             Column(modifier = Modifier.padding(horizontal = 20.dp)) {
@@ -119,12 +124,33 @@ fun LibraryScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = stringResource(R.string.app_name),
-                            style = MaterialTheme.typography.displaySmall,
-                            color = MaterialTheme.colorScheme.onBackground
-                        )
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(10.dp)
+                                    .clip(CircleShape)
+                                    .background(
+                                        Brush.linearGradient(
+                                            colors = listOf(
+                                                MaterialTheme.colorScheme.primary,
+                                                MaterialTheme.colorScheme.secondary
+                                            )
+                                        )
+                                    )
+                            )
+                            Text(
+                                text = stringResource(R.string.app_name),
+                                style = MaterialTheme.typography.displaySmall,
+                                color = MaterialTheme.colorScheme.onBackground
+                            )
+                        }
                         Text(
                             text = stringResource(R.string.library_subtitle),
                             style = MaterialTheme.typography.bodyMedium,
@@ -134,59 +160,46 @@ fun LibraryScreen(
 
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         if (hasAudioPermission) {
-                            IconButton(
+                            HeaderGlassAction(
+                                icon = Icons.Rounded.Refresh,
+                                contentDescription = stringResource(R.string.action_scan_device_music),
                                 onClick = onRequestScanDeviceMusic,
-                                modifier = Modifier
-                                    .minimumInteractiveComponentSize()
-                                    .testTag("scan_music_button")
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Refresh,
-                                    contentDescription = stringResource(R.string.action_scan_device_music),
-                                    tint = MaterialTheme.colorScheme.onBackground
-                                )
-                            }
+                                modifier = Modifier.testTag("scan_music_button")
+                            )
                         }
 
-                        IconButton(
+                        HeaderGlassAction(
+                            icon = if (searchVisible) Icons.Rounded.Close else Icons.Rounded.Search,
+                            contentDescription = stringResource(R.string.action_search),
+                            active = searchVisible,
                             onClick = {
                                 searchVisible = !searchVisible
                                 if (!searchVisible) onSearchQueryChange("")
                             },
-                            modifier = Modifier
-                                .minimumInteractiveComponentSize()
-                                .testTag("search_toggle_button")
-                        ) {
-                            Icon(
-                                imageVector = if (searchVisible) Icons.Rounded.Close else Icons.Rounded.Search,
-                                contentDescription = stringResource(R.string.action_search),
-                                tint = MaterialTheme.colorScheme.onBackground
-                            )
-                        }
+                            modifier = Modifier.testTag("search_toggle_button")
+                        )
 
-                        IconButton(
+                        HeaderGlassAction(
+                            icon = if (isDarkTheme) Icons.Rounded.LightMode else Icons.Rounded.DarkMode,
+                            contentDescription = null,
                             onClick = onToggleTheme,
-                            modifier = Modifier
-                                .minimumInteractiveComponentSize()
-                                .testTag("theme_toggle_button")
-                        ) {
-                            Icon(
-                                imageVector = if (isDarkTheme) Icons.Rounded.LightMode else Icons.Rounded.DarkMode,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onBackground
-                            )
-                        }
+                            modifier = Modifier.testTag("theme_toggle_button")
+                        )
                     }
                 }
 
                 if (!hasAudioPermission) {
-                    Spacer(modifier = Modifier.height(12.dp))
+                    Spacer(modifier = Modifier.height(14.dp))
                     Surface(
-                        shape = RoundedCornerShape(18.dp),
-                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
+                        shape = RoundedCornerShape(20.dp),
+                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
+                        border = BorderStroke(
+                            1.dp,
+                            MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
+                        ),
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("device_music_permission_banner")
@@ -215,8 +228,8 @@ fun LibraryScreen(
                             }
                             Button(
                                 onClick = onRequestScanDeviceMusic,
-                                shape = RoundedCornerShape(12.dp),
-                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                                shape = RoundedCornerShape(50),
+                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
                                 modifier = Modifier.testTag("allow_scan_button")
                             ) {
                                 Text(
@@ -229,7 +242,7 @@ fun LibraryScreen(
                 }
 
                 if (uiState.isImporting) {
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(10.dp))
                     LinearProgressIndicator(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -256,7 +269,7 @@ fun LibraryScreen(
                                 }
                             }
                         },
-                        shape = RoundedCornerShape(16.dp),
+                        shape = RoundedCornerShape(50),
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
                             unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
@@ -272,10 +285,9 @@ fun LibraryScreen(
             }
         }
 
-        // Featured Horizontal Cards when browsing All without search query
         if (uiState.searchQuery.isBlank() && uiState.filter == LibraryFilter.ALL && uiState.featuredTracks.isNotEmpty()) {
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(
                         text = stringResource(R.string.section_featured),
                         style = MaterialTheme.typography.titleLarge,
@@ -297,7 +309,6 @@ fun LibraryScreen(
             }
         }
 
-        // Filter Chips + Import & Sort Bar
         item {
             Column(
                 modifier = Modifier.padding(horizontal = 20.dp),
@@ -317,6 +328,7 @@ fun LibraryScreen(
                         FilterChip(
                             selected = uiState.filter == filter,
                             onClick = { onSelectFilter(filter) },
+                            shape = RoundedCornerShape(50),
                             label = {
                                 Text(
                                     text = stringResource(labelRes),
@@ -324,8 +336,14 @@ fun LibraryScreen(
                                 )
                             },
                             colors = FilterChipDefaults.filterChipColors(
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
                                 selectedContainerColor = MaterialTheme.colorScheme.primary,
                                 selectedLabelColor = MaterialTheme.colorScheme.onPrimary
+                            ),
+                            border = FilterChipDefaults.filterChipBorder(
+                                enabled = true,
+                                selected = uiState.filter == filter,
+                                borderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
                             ),
                             modifier = Modifier.testTag("filter_chip_${filter.name.lowercase()}")
                         )
@@ -375,7 +393,6 @@ fun LibraryScreen(
                     }
                 }
 
-                // Quick action row: Play All, Shuffle, Import Audio
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -384,7 +401,7 @@ fun LibraryScreen(
                     Button(
                         onClick = { onPlayTrack(uiState.filteredTracks, 0) },
                         enabled = uiState.filteredTracks.isNotEmpty(),
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(50),
                         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                         modifier = Modifier
                             .weight(1f)
@@ -406,9 +423,13 @@ fun LibraryScreen(
                     FilledTonalButton(
                         onClick = { onShufflePlay(uiState.filteredTracks) },
                         enabled = uiState.filteredTracks.isNotEmpty(),
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(50),
                         colors = ButtonDefaults.filledTonalButtonColors(
                             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+                        ),
+                        border = BorderStroke(
+                            1.dp,
+                            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
                         ),
                         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
                         modifier = Modifier
@@ -430,10 +451,14 @@ fun LibraryScreen(
 
                     FilledTonalButton(
                         onClick = onImportAudioClick,
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(50),
                         colors = ButtonDefaults.filledTonalButtonColors(
                             containerColor = MaterialTheme.colorScheme.secondaryContainer,
                             contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                        ),
+                        border = BorderStroke(
+                            1.dp,
+                            MaterialTheme.colorScheme.secondary.copy(alpha = 0.35f)
                         ),
                         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
                         modifier = Modifier.testTag("import_audio_button")
@@ -493,43 +518,101 @@ fun LibraryScreen(
 }
 
 @Composable
+private fun HeaderGlassAction(
+    icon: ImageVector,
+    contentDescription: String?,
+    onClick: () -> Unit,
+    active: Boolean = false,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        onClick = onClick,
+        shape = CircleShape,
+        color = if (active) MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)
+        else MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.78f),
+        border = BorderStroke(
+            1.dp,
+            if (active) MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)
+            else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
+        ),
+        modifier = modifier.size(42.dp)
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                imageVector = icon,
+                contentDescription = contentDescription,
+                tint = if (active) MaterialTheme.colorScheme.primary
+                else MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.size(20.dp)
+            )
+        }
+    }
+}
+
+@Composable
 private fun FeaturedSessionCard(
     track: TrackEntity,
     isCurrent: Boolean,
     onClick: () -> Unit
 ) {
     val accent = Color(track.accentHex)
+    val borderColor = if (isCurrent) {
+        MaterialTheme.colorScheme.primary.copy(alpha = 0.7f)
+    } else {
+        accent.copy(alpha = 0.30f)
+    }
+
     Surface(
-        shape = RoundedCornerShape(22.dp),
+        shape = RoundedCornerShape(24.dp),
         color = MaterialTheme.colorScheme.surfaceContainer,
+        border = BorderStroke(1.dp, borderColor),
         tonalElevation = 4.dp,
         modifier = Modifier
-            .width(164.dp)
-            .clip(RoundedCornerShape(22.dp))
+            .width(168.dp)
+            .clip(RoundedCornerShape(24.dp))
             .clickable(onClick = onClick)
             .testTag("featured_card_${track.id}")
     ) {
-        Column(modifier = Modifier.padding(10.dp)) {
+        Column(
+            modifier = Modifier
+                .background(
+                    Brush.verticalGradient(
+                        colors = listOf(
+                            accent.copy(alpha = 0.18f),
+                            MaterialTheme.colorScheme.surfaceContainer
+                        )
+                    )
+                )
+                .padding(12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(144.dp)
+                    .height(136.dp),
+                contentAlignment = Alignment.Center
             ) {
-                TrackArtwork(
+                VinylHeroArtwork(
                     track = track,
-                    shape = RoundedCornerShape(16.dp),
+                    showCenterJewel = false,
+                    showOuterAura = false,
                     contentDescription = track.title,
-                    modifier = Modifier.fillMaxSize()
+                    modifier = Modifier.size(130.dp)
                 )
                 Box(
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
-                        .padding(8.dp)
-                        .size(38.dp)
+                        .size(36.dp)
                         .clip(CircleShape)
                         .background(
                             if (isCurrent) MaterialTheme.colorScheme.primary
-                            else MaterialTheme.colorScheme.background.copy(alpha = 0.85f)
+                            else MaterialTheme.colorScheme.background.copy(alpha = 0.88f)
+                        )
+                        .border(
+                            1.dp,
+                            if (isCurrent) MaterialTheme.colorScheme.primary
+                            else accent.copy(alpha = 0.55f),
+                            CircleShape
                         ),
                     contentAlignment = Alignment.Center
                 ) {
@@ -537,25 +620,27 @@ private fun FeaturedSessionCard(
                         imageVector = if (isCurrent) Icons.Rounded.GraphicEq else Icons.Rounded.PlayArrow,
                         contentDescription = stringResource(R.string.action_play),
                         tint = if (isCurrent) MaterialTheme.colorScheme.onPrimary else accent,
-                        modifier = Modifier.size(20.dp)
+                        modifier = Modifier.size(19.dp)
                     )
                 }
             }
             Spacer(modifier = Modifier.height(10.dp))
-            Text(
-                text = track.title,
-                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                color = if (isCurrent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                text = track.artist,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Text(
+                    text = track.title,
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                    color = if (isCurrent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = track.artist,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
         }
     }
 }
@@ -574,8 +659,9 @@ private fun EmptyLibraryCard(
         else -> R.string.empty_library_title to R.string.empty_library_desc
     }
     Surface(
-        shape = RoundedCornerShape(22.dp),
+        shape = RoundedCornerShape(24.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)),
         modifier = modifier.fillMaxWidth()
     ) {
         Column(
@@ -587,7 +673,8 @@ private fun EmptyLibraryCard(
                 modifier = Modifier
                     .size(56.dp)
                     .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)),
+                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f))
+                    .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f), CircleShape),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
@@ -608,7 +695,10 @@ private fun EmptyLibraryCard(
             )
             if (filter == LibraryFilter.IMPORTED && !hasSearchQuery) {
                 Spacer(modifier = Modifier.height(6.dp))
-                Button(onClick = onImportClick) {
+                Button(
+                    onClick = onImportClick,
+                    shape = RoundedCornerShape(50)
+                ) {
                     Text(stringResource(R.string.action_import_audio))
                 }
             }
